@@ -1,0 +1,15 @@
+package com.bykite.mortisespace
+
+import android.app.Application
+import android.util.Log
+import com.bykite.mortisespace.state.MortiseStudioStore
+import com.pico.spatial.ui.foundation.dsl.launch
+
+class MortiseSpaceApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        Log.e("MortiseSpace", "MortiseSpaceApplication onCreate: booting PICO Spatial app (7 joints + mortisecore)")
+        MortiseStudioStore.registerDebugReceiver(this)
+        launch(::mainApp)
+    }
+}
