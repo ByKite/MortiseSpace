@@ -4,6 +4,8 @@
 
 ## 示例与字段说明
 
+以下为三通粽角榫默认参数（`36 mm / 0.85× / 14° / 0.20 mm`）的导出结构示例，各分件顶点数与三角面数按实际生成网格实时写入：
+
 ```json
 {
   "schema": "mortise.v1",
@@ -35,9 +37,27 @@
       "displayNameZh": "黑胡桃·角立柱",
       "species": "black_walnut",
       "stlFilename": "zongjiao_corner_leg_y.stl",
-      "vertexCount": 240,
-      "triangleCount": 120,
+      "vertexCount": 144,
+      "triangleCount": 284,
       "sizeMm": [36.00, 108.00, 36.00]
+    },
+    {
+      "id": "rail_x",
+      "displayNameZh": "花梨木·横枨",
+      "species": "rosewood",
+      "stlFilename": "zongjiao_corner_rail_x.stl",
+      "vertexCount": 144,
+      "triangleCount": 284,
+      "sizeMm": [108.00, 36.00, 36.00]
+    },
+    {
+      "id": "rail_z",
+      "displayNameZh": "拉丝黄铜·主锁纵枨",
+      "species": "brushed_brass",
+      "stlFilename": "zongjiao_corner_rail_z.stl",
+      "vertexCount": 144,
+      "triangleCount": 284,
+      "sizeMm": [36.00, 36.00, 108.00]
     }
   ],
   "disassemblySequence": [
