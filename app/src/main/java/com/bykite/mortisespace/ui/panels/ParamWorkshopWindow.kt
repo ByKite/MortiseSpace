@@ -130,9 +130,19 @@ fun ParamWorkshopWindow(modifier: Modifier = Modifier) {
                     onChange = { v -> MortiseStudioStore.updateParams { it.copy(tenonLengthRatio = v) } },
                 )
 
+                val reqDeg = params.dovetailAngleDeg
+                val effDeg = state.assembly.effectiveDovetailAngleDeg
+                val angleLabel = if (
+                    state.jointType == com.bykite.mortisespace.mortisecore.JointType.DOVETAIL &&
+                    kotlin.math.abs(effDeg - reqDeg) > 0.15f
+                ) {
+                    "${String.format(Locale.US, "%.1f", reqDeg)}° (实成 ${String.format(Locale.US, "%.1f", effDeg)}°)"
+                } else {
+                    "${String.format(Locale.US, "%.1f", reqDeg)}°"
+                }
                 ParamSliderRow(
                     title = "燕尾 / 斜肩倾角",
-                    valueText = "${String.format(Locale.US, "%.1f", params.dovetailAngleDeg)}°",
+                    valueText = angleLabel,
                     value = params.dovetailAngleDeg,
                     range = JointParams.MIN_DOVETAIL_DEG..JointParams.MAX_DOVETAIL_DEG,
                     semanticId = "slider_dovetail_angle",
@@ -308,7 +318,7 @@ fun ParamWorkshopWindow(modifier: Modifier = Modifier) {
                     )
                 }
                 Text(
-                    text = "按当前尺寸与 ${String.format(Locale.US, "%.2f", params.toleranceMm)} mm 公差输出 ${state.assembly.parts.size} 件封闭流形。",
+                    text = "按同快照打包 ${state.assembly.parts.size} 件 STL + 匹配蓝图至 Downloads/MortiseSpace。",
                     color = MortisePalette.WalnutMuted,
                     fontSize = 11.5.sp,
                     lineHeight = 15.sp,
@@ -319,16 +329,16 @@ fun ParamWorkshopWindow(modifier: Modifier = Modifier) {
                 ) {
                     Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .semantics { contentDescription = "btn_export_stl" }
+                            .weight(1.15f)
+                            .semantics { contentDescription = "btn_export_zip" }
                             .clip(RoundedCornerShape(11.dp))
                             .background(MortisePalette.CinnabarSeal)
-                            .clickable { MortiseStudioStore.exportMultiPartStl(context) }
+                            .clickable { MortiseStudioStore.exportManufacturingBundle(context) }
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "导出多零件 .STL",
+                            text = "打包导出 .ZIP",
                             color = MortisePalette.ParchmentElevated,
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
@@ -336,17 +346,17 @@ fun ParamWorkshopWindow(modifier: Modifier = Modifier) {
                     }
                     Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .semantics { contentDescription = "btn_export_json" }
+                            .weight(0.85f)
+                            .semantics { contentDescription = "btn_share_zip" }
                             .clip(RoundedCornerShape(11.dp))
                             .background(MortisePalette.WalnutInk)
                             .border(1.dp, MortisePalette.BrassAccent, RoundedCornerShape(11.dp))
-                            .clickable { MortiseStudioStore.exportBlueprintJson(context) }
+                            .clickable { MortiseStudioStore.shareManufacturingBundle(context) }
                             .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "导出 .mortise.json",
+                            text = "分享 / 另存",
                             color = MortisePalette.ParchmentElevated,
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,

@@ -9,22 +9,23 @@ object MortiseJointFactory {
 
     fun generate(type: JointType, rawParams: JointParams = JointParams()): MortiseAssembly {
         val params = rawParams.validated()
-        val rawParts = when (type) {
-            JointType.STRAIGHT_TENON -> buildStraightTenon(params)
+        val (rawParts, effectiveAngleDeg) = when (type) {
+            JointType.STRAIGHT_TENON -> buildStraightTenon(params) to params.dovetailAngleDeg
             JointType.DOVETAIL -> buildHalfBlindDovetail(params)
-            JointType.CROSS_HALF_LAP -> buildCrossHalfLap(params)
-            JointType.ZONGJIAO_CORNER -> buildZongjiaoCorner(params)
-            JointType.LUBAN_LOCK_6 -> buildLubanLock6(params)
-            JointType.WEDGED_SCARF -> buildWedgedScarf(params)
-            JointType.SONG_DOUGONG -> buildSongDougong(params)
+            JointType.CROSS_HALF_LAP -> buildCrossHalfLap(params) to params.dovetailAngleDeg
+            JointType.ZONGJIAO_CORNER -> buildZongjiaoCorner(params) to params.dovetailAngleDeg
+            JointType.LUBAN_LOCK_6 -> buildLubanLock6(params) to params.dovetailAngleDeg
+            JointType.WEDGED_SCARF -> buildWedgedScarf(params) to params.dovetailAngleDeg
+            JointType.SONG_DOUGONG -> buildSongDougong(params) to params.dovetailAngleDeg
         }
-        return centerAssembly(type, params, rawParts)
+        return centerAssembly(type, params, rawParts, effectiveAngleDeg)
     }
 
     private fun centerAssembly(
         type: JointType,
         params: JointParams,
         parts: List<MortisePart>,
+        effectiveDovetailAngleDeg: Float = params.dovetailAngleDeg,
     ): MortiseAssembly {
         var totalBounds = parts.first().mesh.boundsMm
         for (i in 1 until parts.size) {
@@ -38,6 +39,7 @@ object MortiseJointFactory {
             params = params,
             parts = centeredParts,
             boundsMm = centeredBounds,
+            effectiveDovetailAngleDeg = effectiveDovetailAngleDeg,
         )
     }
 
@@ -141,7 +143,7 @@ object MortiseJointFactory {
      * exact perpendicular tolerance clearance `tol / cos(theta)` and bottom blind cap.
      * Unique pull axis for tail board: +Z (blocked along -X by dovetail taper!).
      */
-    private fun buildHalfBlindDovetail(params: JointParams): List<MortisePart> {
+    private fun buildHalfBlindDovetail(params: JointParams): Pair<List<MortisePart>, Float> {
         val w = params.beamWidthMm
         val tol = params.toleranceMm
         val boardThickZ = w
@@ -165,6 +167,7 @@ object MortiseJointFactory {
         val maxTipY = halfB - cheekTolY - w * 0.16f - tol * tanA
         val yTip = (yNeck + tenonLen * tanA).coerceAtMost(maxTipY).coerceAtLeast(yNeck + 1.5f)
         val actualSlope = (yTip - yNeck) / tenonLen
+        val effectiveAngleDeg = (kotlin.math.atan(actualSlope.toDouble()) * 180.0 / PI).toFloat()
 
         // Socket board (Black Walnut) on x in [0, socketLen]
         val xSockMid = tenonLen + tol
@@ -245,7 +248,7 @@ object MortiseJointFactory {
                 mesh = tailComplex.buildMesh(GrainAxis.X),
                 colliders = tailComplex.buildColliders(),
             ),
-        )
+        ) to effectiveAngleDeg
     }
 
     /**

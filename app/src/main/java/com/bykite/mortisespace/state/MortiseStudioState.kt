@@ -1,11 +1,16 @@
 package com.bykite.mortisespace.state
 
 import android.content.BroadcastReceiver
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
 import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.util.Log
+import androidx.core.content.FileProvider
 import com.bykite.mortisespace.mortisecore.Aabb3f
 import com.bykite.mortisespace.mortisecore.InterferenceEngine
 import com.bykite.mortisespace.mortisecore.JointParams
@@ -22,6 +27,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 data class BlockedFeedback(
@@ -30,6 +37,7 @@ data class BlockedFeedback(
     val axis: PullAxis,
     val blockedByNameZh: String,
     val freeTravelMm: Float,
+    val oppositeFreeTravelMm: Float = 0f,
     val contactRegionMm: Aabb3f?,
     val timestampMs: Long = System.currentTimeMillis(),
 )
@@ -45,6 +53,8 @@ data class ExportReport(
     val fileCount: Int,
     val totalTriangles: Int,
     val outputDirPath: String,
+    val zipFilePath: String,
+    val publicDownloadLabel: String?,
     val messageZh: String,
 )
 
@@ -246,11 +256,22 @@ object MortiseStudioStore {
 
     fun attemptPull(partId: String, axis: PullAxis) {
         _state.update { cur ->
+            if (cur.challengeSolved || cur.assembly.parts.size - cur.removedParts.size <= 1) {
+                return@update cur.copy(
+                    statusBannerZh = "当前木构已全部解锁通关，点击「重置」可再战。",
+                )
+            }
             val part = cur.assembly.partById(partId) ?: return@update cur
             if (partId in cur.removedParts) {
                 return@update cur.copy(statusBannerZh = "【${part.displayNameZh}】已抽出，请选择其余在位构件。")
             }
             val activeOthers = cur.assembly.parts.filter { it.id != partId && it.id !in cur.removedParts }
+            if (activeOthers.isEmpty()) {
+                return@update cur.copy(
+                    challengeSolved = true,
+                    statusBannerZh = "当前木构已全部解锁通关，点击「重置」可再战。",
+                )
+            }
             val maxDist = maxOf(
                 cur.assembly.boundsMm.sizeX,
                 cur.assembly.boundsMm.sizeY,
@@ -262,7 +283,7 @@ object MortiseStudioStore {
                 val nextRemoved = cur.removedParts + (partId to axis)
                 val remaining = cur.assembly.parts.filter { it.id !in nextRemoved }
                 val solved = remaining.size <= 1
-                val nextSelected = remaining.firstOrNull()?.id
+                val nextSelected = if (solved) null else remaining.firstOrNull()?.id
                 val banner = if (solved) {
                     "全部解锁通关！共尝试 ${cur.attemptCount + 1} 次，受阻 ${cur.blockedCount} 次。"
                 } else {
@@ -280,6 +301,7 @@ object MortiseStudioStore {
                     statusBannerZh = banner,
                 )
             } else {
+                val oppSweep = InterferenceEngine.checkAxialSweep(part, activeOthers, axis.opposite(), 4f)
                 val blockerName = sweep.blockedByPartId?.let { cur.assembly.partById(it)?.displayNameZh } ?: "相邻构件"
                 val playStr = String.format(Locale.US, "%.2f", sweep.freeTravelMm)
                 cur.copy(
@@ -294,6 +316,7 @@ object MortiseStudioStore {
                         axis = axis,
                         blockedByNameZh = blockerName,
                         freeTravelMm = sweep.freeTravelMm,
+                        oppositeFreeTravelMm = oppSweep.freeTravelMm,
                         contactRegionMm = sweep.contactRegionMm,
                     ),
                     activeHint = null,
@@ -373,41 +396,96 @@ object MortiseStudioStore {
         logState("resetAssemblyView")
     }
 
-    fun exportMultiPartStl(context: Context): ExportReport {
+    /**
+     * Atomically writes a versioned snapshot folder (all closed-manifold part STL files + matching
+     * `.mortise.json` from the exact same assembly state) AND a self-contained `.zip` bundle into
+     * app exports AND public `Downloads/MortiseSpace/` (zero permissions required on Android 15).
+     */
+    fun exportManufacturingBundle(context: Context): ExportReport {
         val cur = _state.value
-        val dir = File(context.getExternalFilesDir("exports") ?: context.filesDir, cur.jointType.id).apply { mkdirs() }
+        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
+        val stem = MortiseExporter.snapshotStem(cur.assembly, stamp)
+        val exportsRoot = File(context.getExternalFilesDir("exports") ?: context.filesDir, "snapshots").apply { mkdirs() }
+        val snapDir = File(exportsRoot, stem).apply { mkdirs() }
+
         val stlMap = MortiseExporter.exportAssemblyMultiPartAsciiStl(cur.assembly)
         for ((name, content) in stlMap) {
-            File(dir, name).writeText(content, Charsets.UTF_8)
+            File(snapDir, name).writeText(content, Charsets.UTF_8)
         }
+        val json = MortiseExporter.exportBlueprintJson(cur.assembly, cur.evaluation, cur.solvePlan)
+        File(snapDir, "${cur.jointType.id}.mortise.json").writeText(json, Charsets.UTF_8)
+
+        val zipBytes = MortiseExporter.exportManufacturingZipBytes(cur.assembly, cur.evaluation, cur.solvePlan)
+        val zipFile = File(exportsRoot, "$stem.zip")
+        zipFile.writeBytes(zipBytes)
+
+        val publicDownload = publishZipToPublicDownloads(context, "$stem.zip", zipBytes)
+        val downloadHint = if (publicDownload != null) "（已存至 Downloads/MortiseSpace）" else ""
         val report = ExportReport(
-            formatLabel = "多零件 STL",
-            fileCount = stlMap.size,
+            formatLabel = "造物包 .ZIP (STL+蓝图)",
+            fileCount = stlMap.size + 1,
             totalTriangles = cur.assembly.totalTriangles,
-            outputDirPath = dir.absolutePath,
-            messageZh = "已导出 ${stlMap.size} 个封闭流形 STL（共 ${cur.assembly.totalTriangles} 三角面）",
+            outputDirPath = snapDir.absolutePath,
+            zipFilePath = zipFile.absolutePath,
+            publicDownloadLabel = publicDownload,
+            messageZh = "已打包 ${stlMap.size} 件 STL + 蓝图 → $stem.zip$downloadHint",
         )
         _state.update { it.copy(lastExport = report, statusBannerZh = report.messageZh) }
-        Log.e(TAG, "EXPORT_STL dir=${dir.absolutePath} files=${stlMap.size} tris=${cur.assembly.totalTriangles}")
+        Log.e(
+            TAG,
+            "EXPORT_ZIP file=${zipFile.absolutePath} bytes=${zipBytes.size} stlCount=${stlMap.size} " +
+                "tris=${cur.assembly.totalTriangles} public=${publicDownload ?: "none"}",
+        )
         return report
     }
 
-    fun exportBlueprintJson(context: Context): ExportReport {
-        val cur = _state.value
-        val dir = File(context.getExternalFilesDir("exports") ?: context.filesDir, cur.jointType.id).apply { mkdirs() }
-        val json = MortiseExporter.exportBlueprintJson(cur.assembly, cur.evaluation, cur.solvePlan)
-        val outFile = File(dir, "${cur.jointType.id}.mortise.json")
-        outFile.writeText(json, Charsets.UTF_8)
-        val report = ExportReport(
-            formatLabel = ".mortise.json 蓝图",
-            fileCount = 1,
-            totalTriangles = cur.assembly.totalTriangles,
-            outputDirPath = outFile.absolutePath,
-            messageZh = "已导出开放参数蓝图 ${outFile.name}（${json.length} B）",
-        )
-        _state.update { it.copy(lastExport = report, statusBannerZh = report.messageZh) }
-        Log.e(TAG, "EXPORT_JSON file=${outFile.absolutePath} bytes=${json.length}")
+    fun exportMultiPartStl(context: Context): ExportReport = exportManufacturingBundle(context)
+
+    fun exportBlueprintJson(context: Context): ExportReport = exportManufacturingBundle(context)
+
+    fun shareManufacturingBundle(context: Context): ExportReport {
+        val report = exportManufacturingBundle(context)
+        val zipFile = File(report.zipFilePath)
+        runCatching {
+            val contentUri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                zipFile,
+            )
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/zip"
+                putExtra(Intent.EXTRA_STREAM, contentUri)
+                putExtra(Intent.EXTRA_SUBJECT, "MortiseSpace 造物包：${zipFile.name}")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val chooser = Intent.createChooser(sendIntent, "分享或保存造物包 (.ZIP)").apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(chooser)
+            Log.e(TAG, "SHARE_ZIP uri=$contentUri")
+        }.onFailure { ex ->
+            Log.e(TAG, "SHARE_ZIP fallback (zip already saved to Downloads): ${ex.message}")
+            setStatus("已保存造物包至 Downloads/MortiseSpace/${zipFile.name}")
+        }
         return report
+    }
+
+    private fun publishZipToPublicDownloads(context: Context, filename: String, bytes: ByteArray): String? {
+        return runCatching {
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, filename)
+                put(MediaStore.Downloads.MIME_TYPE, "application/zip")
+                put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/MortiseSpace")
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val resolver = context.contentResolver
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
+            resolver.openOutputStream(uri)?.use { it.write(bytes) }
+            values.clear()
+            values.put(MediaStore.Downloads.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+            "Downloads/MortiseSpace/$filename"
+        }.getOrNull()
     }
 
     fun setStatus(msg: String) {
@@ -427,12 +505,16 @@ object MortiseStudioStore {
     }
 
     /**
-     * Registers an internal emulator/verification broadcast receiver so automated Day 1 & Day 4 soak
-     * tests can deterministically verify every mode and read back state via logcat.
+     * Registers an internal emulator/verification broadcast receiver ONLY in debuggable builds
+     * (`ApplicationInfo.FLAG_DEBUGGABLE`), and requires `android.permission.DUMP` so normal
+     * third-party apps cannot send commands even against a Debug APK (only ADB shell / system can).
+     * Release APKs register no debug receiver at all.
      */
     @Synchronized
     fun registerDebugReceiver(appContext: Context) {
         if (receiverRegistered) return
+        val isDebuggable = (appContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (!isDebuggable) return
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (intent.action != DEBUG_ACTION) return
@@ -477,6 +559,7 @@ object MortiseStudioStore {
                     }
                     "export_stl" -> exportMultiPartStl(context)
                     "export_json" -> exportBlueprintJson(context)
+                    "export_zip" -> exportManufacturingBundle(context)
                     "hint" -> requestSolverHint()
                     "step_solve" -> executeNextSolverStep()
                     "reset" -> resetAssemblyView()
@@ -485,13 +568,14 @@ object MortiseStudioStore {
             }
         }
         val filter = IntentFilter(DEBUG_ACTION)
+        val senderPerm = android.Manifest.permission.DUMP
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            appContext.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+            appContext.registerReceiver(receiver, filter, senderPerm, null, Context.RECEIVER_EXPORTED)
         } else {
             @Suppress("DEPRECATION")
-            appContext.registerReceiver(receiver, filter)
+            appContext.registerReceiver(receiver, filter, senderPerm, null)
         }
         receiverRegistered = true
-        Log.e(TAG, "Debug receiver registered for $DEBUG_ACTION")
+        Log.e(TAG, "Debug receiver registered for $DEBUG_ACTION (perm=$senderPerm)")
     }
 }

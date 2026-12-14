@@ -364,4 +364,35 @@ object InterferenceEngine {
         val mid = (a.center + b.center) * 0.5f
         return Aabb3f(mid.x - 4f, mid.y - 4f, mid.z - 4f, mid.x + 4f, mid.y + 4f, mid.z + 4f)
     }
+
+    /**
+     * Computes physically faithful signed displacement along the attempted blocked pull axis (in mm).
+     * Strictly guarantees:
+     *   - Forward travel never exceeds SAT-computed [forwardFreeTravelMm] (zero interpenetration!)
+     *   - Backward elastic rebound never exceeds [oppositeFreeTravelMm] (capped at 2.4mm for crisp feedback)
+     */
+    fun computeBlockedRecoilOffsetMm(
+        ageMs: Long,
+        forwardFreeTravelMm: Float,
+        oppositeFreeTravelMm: Float,
+    ): Float {
+        if (ageMs < 0L || ageMs >= 420L) return 0f
+        val maxFwd = forwardFreeTravelMm.coerceIn(0f, 3.0f)
+        val maxBack = oppositeFreeTravelMm.coerceIn(0f, 2.4f)
+        return when {
+            ageMs < 75L -> {
+                // Smoothly advance strictly up to the exact SAT contact boundary
+                val u = ageMs / 75f
+                maxFwd * kotlin.math.sin(u * (kotlin.math.PI * 0.5)).toFloat()
+            }
+            else -> {
+                // Crisp damped recoil away from the solid wall, strictly within [-maxBack, +maxFwd]
+                val u = ((ageMs - 75f) / 345f).coerceIn(0f, 1f)
+                val decay = (1f - u) * (1f - u)
+                val wave = -kotlin.math.sin(u * kotlin.math.PI * 2.0).toFloat()
+                val raw = if (wave >= 0f) wave * maxFwd * decay else wave * maxBack * decay
+                raw.coerceIn(-maxBack, maxFwd)
+            }
+        }
+    }
 }

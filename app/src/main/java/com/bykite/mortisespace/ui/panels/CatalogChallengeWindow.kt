@@ -492,12 +492,14 @@ private fun ChallengeTabBody(state: com.bykite.mortisespace.state.MortiseStudioU
                 AxisPullButton(
                     axis = neg,
                     highlighted = state.activeHint?.axis == neg,
+                    enabled = !state.challengeSolved,
                     modifier = Modifier.weight(1f),
                     onClick = { MortiseStudioStore.attemptPullSelected(neg) },
                 )
                 AxisPullButton(
                     axis = pos,
                     highlighted = state.activeHint?.axis == pos,
+                    enabled = !state.challengeSolved,
                     modifier = Modifier.weight(1f),
                     onClick = { MortiseStudioStore.attemptPullSelected(pos) },
                 )
@@ -510,24 +512,34 @@ private fun ChallengeTabBody(state: com.bykite.mortisespace.state.MortiseStudioU
 private fun AxisPullButton(
     axis: PullAxis,
     highlighted: Boolean,
+    enabled: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val bg = if (highlighted) MortisePalette.JadeOk else MortisePalette.WalnutInk
-    val border = if (highlighted) MortisePalette.ParchmentElevated else MortisePalette.BrassAccent.copy(alpha = 0.65f)
+    val bg = when {
+        !enabled -> MortisePalette.ParchmentInset
+        highlighted -> MortisePalette.JadeOk
+        else -> MortisePalette.WalnutInk
+    }
+    val fg = if (!enabled) MortisePalette.WalnutMuted else MortisePalette.ParchmentElevated
+    val border = when {
+        !enabled -> MortisePalette.BorderWarm
+        highlighted -> MortisePalette.ParchmentElevated
+        else -> MortisePalette.BrassAccent.copy(alpha = 0.65f)
+    }
     Box(
         modifier = modifier
             .semantics { contentDescription = "btn_pull_${axis.name.lowercase()}" }
             .clip(RoundedCornerShape(11.dp))
             .background(bg)
-            .border(if (highlighted) 2.dp else 1.dp, border, RoundedCornerShape(11.dp))
-            .clickable(onClick = onClick)
+            .border(if (highlighted && enabled) 2.dp else 1.dp, border, RoundedCornerShape(11.dp))
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = if (highlighted) "★ ${axis.labelZh}" else axis.labelZh,
-            color = MortisePalette.ParchmentElevated,
+            text = if (highlighted && enabled) "★ ${axis.labelZh}" else axis.labelZh,
+            color = fg,
             fontSize = 13.5.sp,
             fontWeight = FontWeight.SemiBold,
         )

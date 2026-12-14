@@ -1,8 +1,11 @@
 package com.bykite.mortisespace.mortisecore
 
+import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Locale
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 /**
  * Pure-Kotlin multi-part STL (ASCII & Binary) and open `.mortise.json` blueprint exporter.
@@ -122,6 +125,7 @@ object MortiseExporter {
         sb.append("    \"beamWidthMm\": ").append(f3(p.beamWidthMm)).append(",\n")
         sb.append("    \"tenonLengthRatio\": ").append(f3(p.tenonLengthRatio)).append(",\n")
         sb.append("    \"dovetailAngleDeg\": ").append(f3(p.dovetailAngleDeg)).append(",\n")
+        sb.append("    \"effectiveDovetailAngleDeg\": ").append(f3(assembly.effectiveDovetailAngleDeg)).append(",\n")
         sb.append("    \"toleranceMm\": ").append(f3(p.toleranceMm)).append("\n")
         sb.append("  },\n")
         sb.append("  \"mechanicsEvaluation\": {\n")
@@ -159,6 +163,60 @@ object MortiseExporter {
         sb.append("  ]\n")
         sb.append("}\n")
         return sb.toString()
+    }
+
+    /**
+     * Generates a collision-resistant snapshot stem encoding joint type, dimensions, tolerance, and timestamp.
+     */
+    fun snapshotStem(assembly: MortiseAssembly, timestampTag: String): String {
+        val p = assembly.params
+        val wInt = p.beamWidthMm.toInt()
+        val rInt = (p.tenonLengthRatio * 100f).toInt()
+        val aInt = (assembly.effectiveDovetailAngleDeg * 10f).toInt()
+        val tInt = (p.toleranceMm * 100f).toInt()
+        return "${assembly.type.id}_w${wInt}_r${rInt}_a${aInt}_t${tInt}_$timestampTag"
+    }
+
+    /**
+     * Atomically bundles all closed-manifold part STL files + the matching `.mortise.json` blueprint
+     * + `README_PRINT.txt` from a single [MortiseAssembly] snapshot into one self-contained `.zip`.
+     * Guarantees STL geometry and JSON metadata can never drift out of sync across re-exports.
+     */
+    fun exportManufacturingZipBytes(
+        assembly: MortiseAssembly,
+        evaluation: MechanicsEvaluation = MechanicsEvaluator.evaluate(assembly),
+        solveSteps: List<SolveStep>? = InterferenceEngine.solveDisassembly(assembly),
+    ): ByteArray {
+        val baos = ByteArrayOutputStream(64 * 1024)
+        ZipOutputStream(baos).use { zos ->
+            val stlMap = exportAssemblyMultiPartAsciiStl(assembly)
+            for ((filename, content) in stlMap) {
+                zos.putNextEntry(ZipEntry(filename))
+                zos.write(content.toByteArray(Charsets.UTF_8))
+                zos.closeEntry()
+            }
+            val json = exportBlueprintJson(assembly, evaluation, solveSteps)
+            zos.putNextEntry(ZipEntry("${assembly.type.id}.mortise.json"))
+            zos.write(json.toByteArray(Charsets.UTF_8))
+            zos.closeEntry()
+
+            val b = assembly.boundsMm
+            val readme = buildString {
+                appendLine("MortiseSpace Manufacturing Package (${BLUEPRINT_SCHEMA_VERSION})")
+                appendLine("Joint: ${assembly.type.displayNameZh} (${assembly.type.displayNameEn})")
+                appendLine("Units: mm (Closed Watertight 2-Manifold Multi-Part STL)")
+                appendLine("Outer Bounds: ${f2(b.sizeX)} x ${f2(b.sizeY)} x ${f2(b.sizeZ)} mm")
+                appendLine("Beam Width: ${f2(assembly.params.beamWidthMm)} mm | Ratio: ${f2(assembly.params.tenonLengthRatio)}x")
+                appendLine("Requested Angle: ${f2(assembly.params.dovetailAngleDeg)} deg | Effective Angle: ${f2(assembly.effectiveDovetailAngleDeg)} deg")
+                appendLine("3D Print Tolerance: ${f2(assembly.params.toleranceMm)} mm")
+                appendLine("Parts (${assembly.parts.size}): ${stlMap.keys.joinToString(", ")}")
+                appendLine("Mechanics Notice: ${evaluation.disclaimerZh}")
+            }
+            zos.putNextEntry(ZipEntry("README_PRINT.txt"))
+            zos.write(readme.toByteArray(Charsets.UTF_8))
+            zos.closeEntry()
+        }
+        return baos.toByteArray()
     }
 
     /**

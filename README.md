@@ -18,12 +18,12 @@
   - **右窗（`Form.Planar`）**：木料截面/榫长比例/燕尾倾角/打印公差参数工坊、截面力学评估与多零件导出。
 - **截面评估（教学简化模型）与实物制造导出**
   - 力学读数基于名义颈部截面与承压几何比值估算，界面与导出文件均就地标注 **「教学简化模型」**，不冒充有限元（FEA）结构认证。
-  - 支持一键导出毫米级封闭流形 **多零件 `.stl`**（可直接切片 3D 打印）与开放蓝图 **`.mortise.json`**（规范见 [`docs/MORTISE_JSON_SPEC.md`](docs/MORTISE_JSON_SPEC.md)）。
+  - 支持一键原子打包 **`.zip` 造物包**（同参数快照封装全部毫米级封闭流形 `.stl` 分件 + 匹配 `.mortise.json` 蓝图 + `README_PRINT.txt`，规范见 [`docs/MORTISE_JSON_SPEC.md`](docs/MORTISE_JSON_SPEC.md)），自动写入系统 `Downloads/MortiseSpace/` 并支持 Android 系统分享另存。
 
 ## 本地构建与单测
 
 - 要求：JDK 21、Android SDK 35、`arm64-v8a`、PICO Spatial SDK `6.3.4`。
-- 运行纯 Kotlin `mortisecore` 单元测试（30 项）：
+- 运行纯 Kotlin `mortisecore` 单元测试（40 项）：
   ```bash
   ./gradlew testDebugUnitTest --no-daemon
   ```

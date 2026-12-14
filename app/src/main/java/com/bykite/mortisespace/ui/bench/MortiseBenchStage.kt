@@ -507,13 +507,16 @@ private fun syncRigToState(
             pz += pullAxis.dz * slideDistM
         }
 
-        // Blocked recoil pulse along attempted axis
+        // Blocked recoil strictly clamped to SAT freeTravelMm forward & oppositeFreeTravelMm backward (zero penetration)
         if (activeBlocked != null && isBlockedPart) {
-            val phase = (blockedAgeMs / 350f).coerceAtMost(1f)
-            val pulse = sin(phase * PI.toFloat() * 3f) * (1f - phase) * 0.011f
-            px += activeBlocked.axis.dx * pulse
-            py += activeBlocked.axis.dy * pulse
-            pz += activeBlocked.axis.dz * pulse
+            val offsetM = com.bykite.mortisespace.mortisecore.InterferenceEngine.computeBlockedRecoilOffsetMm(
+                ageMs = blockedAgeMs,
+                forwardFreeTravelMm = activeBlocked.freeTravelMm,
+                oppositeFreeTravelMm = activeBlocked.oppositeFreeTravelMm,
+            ) * scale
+            px += activeBlocked.axis.dx * offsetM
+            py += activeBlocked.axis.dy * offsetM
+            pz += activeBlocked.axis.dz * offsetM
         }
 
         val posVec = Vector3(px, py, pz)
@@ -533,8 +536,7 @@ private fun syncRigToState(
             slot.xrayWireEntity.components[TransformComponent::class.java]?.setPosition(posVec)
             slot.xrayWireEntity.components[ModelComponent::class.java]?.materials?.set(
                 0,
-                if (isSelected) ProceduralMaterialLibrary.xrayWireSelectedMaterial
-                else ProceduralMaterialLibrary.xrayWireDefaultMaterial,
+                ProceduralMaterialLibrary.xrayWireMaterialFor(part.species, isSelected),
             )
         } else {
             slot.xrayWireEntity.enabled = false

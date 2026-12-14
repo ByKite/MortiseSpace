@@ -46,6 +46,7 @@ object ProceduralMaterialLibrary {
     private val solidMaterials = HashMap<WoodSpecies, PhysicallyBasedMaterial>()
     private val selectedMaterials = HashMap<WoodSpecies, PhysicallyBasedMaterial>()
     private val xrayGhostMaterials = HashMap<WoodSpecies, PhysicallyBasedMaterial>()
+    private val xrayWireMaterials = HashMap<WoodSpecies, UnlitMaterial>()
 
     lateinit var blockedSolidMaterial: PhysicallyBasedMaterial
         private set
@@ -131,12 +132,30 @@ object ProceduralMaterialLibrary {
         }
 
         xrayWireDefaultMaterial = UnlitMaterial.create(BlendingMode.TRANSPARENT).apply {
-            setBaseColor(Color4(0.96f, 0.82f, 0.48f, 0.68f))
-            setOpacity(0.68f)
+            setBaseColor(Color4(0.96f, 0.82f, 0.48f, 0.54f))
+            setOpacity(0.54f)
             setPolygonFillMode(PolygonFillMode.LINE)
             setDepthWrite(false)
             setCullingMode(MaterialCullingMode.NONE)
             toGlobal()
+        }
+
+        // Distinct per-species X-ray edge hues so overlapping hidden mortise cavities stay legible
+        val wireHueMap = mapOf(
+            WoodSpecies.BLACK_WALNUT to Color4(0.96f, 0.80f, 0.42f, 0.56f),   // Warm antique gold
+            WoodSpecies.ROSEWOOD to Color4(0.98f, 0.48f, 0.34f, 0.58f),       // Cinnabar coral
+            WoodSpecies.MAPLE to Color4(0.94f, 0.96f, 0.98f, 0.52f),          // Pale silver-ivory
+            WoodSpecies.BRUSHED_BRASS to Color4(0.30f, 0.92f, 0.78f, 0.72f),  // Celadon-jade key highlight
+        )
+        for ((species, wireColor) in wireHueMap) {
+            xrayWireMaterials[species] = UnlitMaterial.create(BlendingMode.TRANSPARENT).apply {
+                setBaseColor(wireColor)
+                setOpacity(wireColor.alpha)
+                setPolygonFillMode(PolygonFillMode.LINE)
+                setDepthWrite(false)
+                setCullingMode(MaterialCullingMode.NONE)
+                toGlobal()
+            }
         }
 
         xrayWireSelectedMaterial = UnlitMaterial.create(BlendingMode.TRANSPARENT).apply {
@@ -199,6 +218,12 @@ object ProceduralMaterialLibrary {
         if (isBlockedFlash) return blockedSolidMaterial
         if (xrayMode) return xrayGhostMaterials[species]!!
         return if (isSelected) selectedMaterials[species]!! else solidMaterials[species]!!
+    }
+
+    fun xrayWireMaterialFor(species: WoodSpecies, isSelected: Boolean): UnlitMaterial {
+        ensureInitialized()
+        if (isSelected) return xrayWireSelectedMaterial
+        return xrayWireMaterials[species] ?: xrayWireDefaultMaterial
     }
 
     private fun createGlobalTexture(name: String, bitmap: Bitmap): TextureResource {

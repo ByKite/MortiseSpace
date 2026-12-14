@@ -568,4 +568,93 @@ class MortiseCoreTest {
             }
         }
     }
+
+    @Test
+    fun `37 blocked recoil displacement strictly respects SAT freeTravelMm forward and opposite bounds`() {
+        val pairs = listOf(
+            0.0f to 0.0f,
+            0.20f to 0.20f,
+            0.20f to 20.0f,
+            0.60f to 0.0f,
+        )
+        for ((fwd, back) in pairs) {
+            for (ageMs in 0L..600L step 5L) {
+                val offset = InterferenceEngine.computeBlockedRecoilOffsetMm(ageMs, fwd, back)
+                assertTrue(
+                    "Forward penetration detected: offset=$offset > fwd=$fwd at age=$ageMs",
+                    offset <= fwd + 1e-5f,
+                )
+                assertTrue(
+                    "Backward penetration detected: offset=$offset < -back=-$back at age=$ageMs",
+                    offset >= -back - 1e-5f,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `38 dovetail reports actual clamped effectiveDovetailAngleDeg matching geometry and JSON`() {
+        val params = JointParams(
+            beamWidthMm = 36f,
+            tenonLengthRatio = 1.15f,
+            dovetailAngleDeg = 24f,
+            toleranceMm = 0.20f,
+        )
+        val assembly = MortiseJointFactory.generate(JointType.DOVETAIL, params)
+        // Clamped by safe socket wall margin (~20.60 deg < requested 24.0 deg)
+        assertTrue(
+            "Expected clamped effective angle < 23.0 deg, got ${assembly.effectiveDovetailAngleDeg}",
+            assembly.effectiveDovetailAngleDeg in 18.0f..22.0f,
+        )
+        val json = MortiseExporter.exportBlueprintJson(assembly)
+        assertTrue("JSON must record requested dovetailAngleDeg", json.contains("\"dovetailAngleDeg\": 24.000"))
+        assertTrue("JSON must record effectiveDovetailAngleDeg", json.contains("\"effectiveDovetailAngleDeg\":"))
+        val eval = MechanicsEvaluator.evaluate(assembly)
+        assertTrue("Advisory should notify wall-margin clamping", eval.craftAdvisoryZh.contains("实成斜面限幅"))
+    }
+
+    @Test
+    fun `39 atomic manufacturing ZIP bundles matched STL parts blueprint JSON and README`() {
+        val assembly = MortiseJointFactory.generate(JointType.SONG_DOUGONG, JointParams(42f, 0.90f, 16f, 0.25f))
+        val zipBytes = MortiseExporter.exportManufacturingZipBytes(assembly)
+        assertTrue("ZIP must be non-empty", zipBytes.size > 4096)
+
+        val entries = LinkedHashMap<String, String>()
+        java.util.zip.ZipInputStream(java.io.ByteArrayInputStream(zipBytes)).use { zis ->
+            while (true) {
+                val entry = zis.nextEntry ?: break
+                entries[entry.name] = zis.readBytes().toString(Charsets.UTF_8)
+                zis.closeEntry()
+            }
+        }
+        assertEquals(assembly.parts.size + 2, entries.size)
+        for (part in assembly.parts) {
+            val stlKey = "${assembly.type.id}_${part.id}.stl"
+            assertTrue("Missing $stlKey in ZIP", stlKey in entries)
+            assertTrue("Empty STL $stlKey", entries[stlKey]!!.contains("endsolid"))
+        }
+        val jsonKey = "${assembly.type.id}.mortise.json"
+        assertTrue("Missing $jsonKey in ZIP", jsonKey in entries)
+        val parsed = MortiseExporter.parseBlueprintCore(entries[jsonKey]!!)
+        assertNotNull(parsed)
+        assertEquals(JointType.SONG_DOUGONG, parsed!!.first)
+        assertEquals(42f, parsed.second.beamWidthMm, 0.01f)
+        assertTrue("Missing README_PRINT.txt", "README_PRINT.txt" in entries)
+    }
+
+    @Test
+    fun `40 studio store blocks extracting the final base timber once challenge is solved`() {
+        com.bykite.mortisespace.state.MortiseStudioStore.selectJoint(JointType.WEDGED_SCARF)
+        com.bykite.mortisespace.state.MortiseStudioStore.executeNextSolverStep()
+        com.bykite.mortisespace.state.MortiseStudioStore.executeNextSolverStep()
+        val solvedState = com.bykite.mortisespace.state.MortiseStudioStore.state.value
+        assertTrue("Wedged scarf must be solved after 2 steps", solvedState.challengeSolved)
+        assertEquals(2, solvedState.removedParts.size)
+
+        // Attempting to pull the remaining base timber after solve must be rejected
+        com.bykite.mortisespace.state.MortiseStudioStore.attemptPull("right_beam", PullAxis.POS_X)
+        val afterExtraPull = com.bykite.mortisespace.state.MortiseStudioStore.state.value
+        assertEquals("Removed count must never exceed parts.size - 1", 2, afterExtraPull.removedParts.size)
+        assertTrue(afterExtraPull.challengeSolved)
+    }
 }

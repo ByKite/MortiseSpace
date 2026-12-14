@@ -46,7 +46,8 @@ object MechanicsEvaluator {
                 val boardB = w * 1.65f
                 val effectiveH = (w * 0.76f - tol).coerceAtLeast(4f)
                 val neckWidth = (boardB * 0.34f - tol * 2f).coerceAtLeast(4f)
-                val angleRad = p.dovetailAngleDeg * (PI / 180.0)
+                val effAngleDeg = assembly.effectiveDovetailAngleDeg
+                val angleRad = effAngleDeg * (PI / 180.0)
                 val tenonLen = w * (0.62f + 0.38f * ((p.tenonLengthRatio - 0.45f) / 0.70f).coerceIn(0f, 1f))
                 neckArea = neckWidth * effectiveH
                 val cheekLength = tenonLen / kotlin.math.cos(angleRad).toFloat()
@@ -56,8 +57,10 @@ object MechanicsEvaluator {
                 val wallPenalty = if (cheekWallMargin < 0.22f) (0.22f - cheekWallMargin) * 0.8f else 0f
                 tensileScore = (0.58f + 0.30f * angleFactor - wallPenalty - (tol / 0.60f) * 0.08f).coerceIn(0.45f, 0.92f)
                 advisory = when {
-                    p.dovetailAngleDeg > 20f -> "燕尾倾角较大，两侧卯壁相对变薄，传统木作多取 10°–16°。"
-                    p.dovetailAngleDeg < 9f -> "倾角偏缓，斜面自锁楔紧效果减弱，可适当增大倾角。"
+                    abs(effAngleDeg - p.dovetailAngleDeg) > 0.2f ->
+                        "卯壁最小安全厚度已将实成斜面限幅至 ${String.format(java.util.Locale.US, "%.1f", effAngleDeg)}°。"
+                    effAngleDeg > 20f -> "燕尾倾角较大，两侧卯壁相对变薄，传统木作多取 10°–16°。"
+                    effAngleDeg < 9f -> "倾角偏缓，斜面自锁楔紧效果减弱，可适当增大倾角。"
                     else -> "斜面自锁区饱满，沿水平拉拔方向由双侧斜壁几何锁止。"
                 }
             }

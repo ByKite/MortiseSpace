@@ -377,6 +377,7 @@ data class MortiseAssembly(
     val params: JointParams,
     val parts: List<MortisePart>,
     val boundsMm: Aabb3f,
+    val effectiveDovetailAngleDeg: Float = params.dovetailAngleDeg,
 ) {
     fun partById(id: String): MortisePart? = parts.firstOrNull { it.id == id }
     val totalTriangles: Int get() = parts.sumOf { it.mesh.triangleCount }

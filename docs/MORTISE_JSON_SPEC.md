@@ -16,6 +16,7 @@
     "beamWidthMm": 36.000,
     "tenonLengthRatio": 0.850,
     "dovetailAngleDeg": 14.000,
+    "effectiveDovetailAngleDeg": 14.000,
     "toleranceMm": 0.200
   },
   "mechanicsEvaluation": {
