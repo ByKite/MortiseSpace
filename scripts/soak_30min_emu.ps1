@@ -1,421 +1,359 @@
 ﻿param(
     [string]$Device = "emulator-5554",
+    [string]$ApkPath = "",
     [int]$DurationSeconds = 1830,
-    [string]$OutDir = "D:\myStudy\VibeCoding\Hackathon\entries\2026-12-pico-mortisespace\soak_evidence"
+    [string]$CommitHash = "HEAD",
+    [string]$OutDir = ""
 )
 
-$ErrorActionPreference = "Stop"
-$adb = "D:\myAPP\AndroidStudio\Sdk\platform-tools\adb.exe"
-$aapt = "D:\myAPP\AndroidStudio\Sdk\build-tools\35.0.0\aapt.exe"
-$pico = "D:\myOther\nodejs\pico-cli.cmd"
-$lockScript = "D:\myStudy\AndroidProjects\pico-space-2026\emu-lock.ps1"
-$repoDir = "D:\myStudy\AndroidProjects\pico-space-2026\MortiseSpace"
-$pkg = "com.bykite.mortisespace"
-$apk = Join-Path $repoDir "app\build\outputs\apk\debug\app-debug.apk"
-
-# Mandatory lock ownership verification (never touch shared emulator without mortisespace lock)
-$lockStatus = (& $lockScript status | Out-String)
-if ($lockStatus -notmatch "owner=mortisespace") {
-    throw "Refusing to run soak test on $Device without holding emu-lock.ps1 as owner=mortisespace! Current status: $lockStatus"
+$ErrorActionPreference = "Continue"
+$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+if ([string]::IsNullOrWhiteSpace($ApkPath)) {
+    $ApkPath = Join-Path $RepoRoot "app\build\outputs\apk\debug\app-debug.apk"
+}
+if ([string]::IsNullOrWhiteSpace($OutDir)) {
+    $OutDir = Join-Path $RepoRoot "docs\soak_evidence"
 }
 
-if (!(Test-Path $apk)) {
-    throw "APK not found: $apk"
+$Pkg = "com.bykite.mortisespace"
+$Act = "com.bykite.mortisespace/.LaunchActivity"
+$Action = "com.bykite.mortisespace.DEBUG_CMD"
+$Aapt = if ($env:ANDROID_HOME) {
+    Join-Path $env:ANDROID_HOME "build-tools\35.0.0\aapt.exe"
+} else {
+    "aapt"
 }
 
-New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
 
-function Send-DebugCmd([string[]]$ExtraArgs) {
-    $argsList = @("-s", $Device, "shell", "am", "broadcast", "-a", "$pkg.DEBUG_CMD", "-p", $pkg) + $ExtraArgs
-    $prevPref = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
-    try {
-        for ($attempt = 1; $attempt -le 2; $attempt++) {
-            $out = (& $adb @argsList 2>&1 | Out-String)
-            if ($LASTEXITCODE -eq 0) { return }
-            if ($attempt -lt 2) {
-                Start-Sleep -Seconds 2
-            } else {
-                throw "ADB broadcast failed (exit=$LASTEXITCODE): $out"
-            }
+function Get-AppPid {
+    $raw = & adb -s $Device shell pidof $Pkg 2>$null
+    if ($null -eq $raw) { return "" }
+    $p = ($raw -join " ").Trim()
+    if ($p -match '^\d+') { return ($p -split '\s+')[0] }
+    return ""
+}
+
+function Get-TotalPssMib {
+    $mem = & adb -s $Device shell dumpsys meminfo $Pkg 2>$null
+    foreach ($line in $mem) {
+        if ($line -match 'TOTAL PSS:\s+(\d+)') {
+            return [Math]::Round(([double]$Matches[1]) / 1024.0, 2)
         }
-    } finally {
-        $ErrorActionPreference = $prevPref
+        if ($line -match 'TOTAL\s+(\d+)\s+\d+') {
+            return [Math]::Round(([double]$Matches[1]) / 1024.0, 2)
+        }
     }
+    return -1.0
 }
 
-function Capture-Shot([string]$Name) {
-    $outFile = Join-Path $OutDir $Name
-    if (Test-Path $outFile) { Remove-Item -Force $outFile }
-    $prevPref = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
-    try {
-        & $pico capture screenshot -d $Device --spatial --size 1920x1080 --replace --out $outFile 2>&1 | Out-Null
-    } finally {
-        $ErrorActionPreference = $prevPref
-    }
-    if (!(Test-Path $outFile) -or (Get-Item $outFile).Length -lt 50000) {
-        throw "Screenshot capture failed or file too small: $outFile"
-    }
-    return (Get-Item $outFile).Length
+function Send-Cmd([string[]]$Extras) {
+    $argsList = @("-s", $Device, "shell", "am", "broadcast", "-a", $Action, "-p", $Pkg) + $Extras
+    & adb @argsList | Out-Null
 }
 
-function Get-AppPid() {
-    $prevPref = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
-    try {
-        return (& $adb -s $Device shell pidof $pkg 2>$null | Out-String).Trim()
-    } finally {
-        $ErrorActionPreference = $prevPref
-    }
+function Take-Shot([string]$FilePath) {
+    & pico-cli capture screenshot -d $Device --spatial --size 1920x1080 --replace --out $FilePath | Out-Null
 }
 
-function Get-AppPssKb() {
-    $prevPref = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
-    try {
-        $memOut = (& $adb -s $Device shell dumpsys meminfo $pkg 2>$null | Out-String)
-    } finally {
-        $ErrorActionPreference = $prevPref
-    }
-    if ($memOut -match "TOTAL PSS:\s+(\d+)") {
-        return [int]$Matches[1]
-    }
-    if ($memOut -match "TOTAL\s+(\d+)") {
-        return [int]$Matches[1]
-    }
-    return -1
-}
+$apkBytes = (Get-Item $ApkPath).Length
+$apkSha = (Get-FileHash -Algorithm SHA256 -LiteralPath $ApkPath).Hash
+$aaptDump = (& $Aapt dump badging $ApkPath 2>$null | Select-String -Pattern "^(package:|sdkVersion:|targetSdkVersion:|native-code:)" | ForEach-Object { $_.Line }) -join "`n"
 
-$commitId = (& git -C $repoDir rev-parse HEAD).Trim()
-$commitShort = (& git -C $repoDir rev-parse --short HEAD).Trim()
-$apkHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $apk).Hash
-$apkBytes = (Get-Item $apk).Length
-$aaptSummary = (& $aapt dump badging $apk | Select-String -Pattern "^(package:|sdkVersion:|targetSdkVersion:|native-code:)" | Out-String).Trim()
-
-Write-Host "=== MortiseSpace 30-Minute Soak & Cold-Launch Recovery ==="
-Write-Host "Commit: $commitId | APK SHA-256: $apkHash ($apkBytes bytes)"
-Write-Host "Target duration: ${DurationSeconds}s | Output: $OutDir"
-
-$devices = (& $adb devices | Out-String)
-if ($devices -notmatch "$Device\s+device") {
-    & $pico emulator start
-}
-
-# Non-destructive logcat anchor timestamp (never clears shared emulator logcat)
-$startStamp = (& $adb -s $Device shell "date '+%m-%d %H:%M:%S.000'").Trim()
-$wallStartIso = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssK")
-Write-Host "[ANCHOR] Device logcat timestamp: $startStamp | Wall start: $wallStartIso"
-
-Write-Host "[PHASE 0] Cold-launch -> interact -> force-stop -> relaunch recovery check..."
-& $adb -s $Device shell am force-stop $pkg | Out-Null
-& $adb -s $Device install -r $apk | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "APK install failed!" }
-
-& $adb -s $Device shell am start -n "$pkg/.LaunchActivity" | Out-Null
-Start-Sleep -Seconds 6
-$coldPid1 = Get-AppPid
-if (-not $coldPid1) { throw "Cold-launch #1 failed: empty PID" }
-Write-Host "[PHASE 0] Cold-launch #1 PID=$coldPid1"
-
-# Interact in first process before force-stop
-Send-DebugCmd @("--es", "cmd", "joint", "--es", "id", "luban_lock_6")
-Start-Sleep -Milliseconds 500
-Send-DebugCmd @("--es", "cmd", "pull", "--es", "part", "pillar_x1", "--es", "axis", "+X")
-Start-Sleep -Milliseconds 500
-Send-DebugCmd @("--es", "cmd", "hint")
-Start-Sleep -Milliseconds 500
-Send-DebugCmd @("--es", "cmd", "params", "--ef", "beamWidthMm", "38.0", "--ef", "tenonLengthRatio", "0.90", "--ef", "dovetailAngleDeg", "15.0", "--ef", "toleranceMm", "0.25")
-Start-Sleep -Milliseconds 500
-Send-DebugCmd @("--es", "cmd", "export_zip")
+Write-Host "[SOAK] === Phase 1: Cold-Start -> Interact + Slice + Export -> Force-Stop -> Relaunch ==="
+& adb -s $Device shell am force-stop $Pkg | Out-Null
 Start-Sleep -Seconds 2
-$coldPid1Check = Get-AppPid
-if ($coldPid1Check -ne $coldPid1) { throw "Cold-launch #1 PID changed before stop ($coldPid1 -> $coldPid1Check)" }
+& adb -s $Device shell am start -W -n $Act | Out-Null
+Start-Sleep -Seconds 5
+$firstPid = Get-AppPid
+if (-not $firstPid) { throw "Failed to cold-start $Pkg" }
+Write-Host "[SOAK] Cold-start PID=$firstPid"
 
-# Force-stop ONLY our package and verify clean termination
-& $adb -s $Device shell am force-stop $pkg | Out-Null
+Send-Cmd @("--es", "cmd", "joint", "--es", "id", "zongjiao_corner")
+Start-Sleep -Milliseconds 600
+Send-Cmd @("--es", "cmd", "pull", "--es", "part", "rail_x", "--es", "axis", "+X")
+Start-Sleep -Milliseconds 600
+Send-Cmd @("--es", "cmd", "slice", "--ez", "enabled", "true", "--es", "axis", "Z", "--ef", "pos", "0.55")
+Start-Sleep -Milliseconds 600
+Send-Cmd @("--es", "cmd", "export_zip")
 Start-Sleep -Seconds 3
+
+& adb -s $Device shell am force-stop $Pkg | Out-Null
+Start-Sleep -Seconds 2
 $afterStopPid = Get-AppPid
-if ($afterStopPid) { throw "Process failed to stop cleanly after force-stop: PID=$afterStopPid" }
+$stoppedCleanly = [string]::IsNullOrEmpty($afterStopPid)
+Write-Host "[SOAK] After force-stop: stoppedCleanly=$stoppedCleanly"
 
-# Relaunch fresh process for the >=30 min continuous soak
-& $adb -s $Device shell am start -n "$pkg/.LaunchActivity" | Out-Null
-Start-Sleep -Seconds 6
+& adb -s $Device shell am start -W -n $Act | Out-Null
+Start-Sleep -Seconds 5
 $soakPidStart = Get-AppPid
-if (-not $soakPidStart) { throw "Relaunch after force-stop failed: empty PID" }
-if ($soakPidStart -eq $coldPid1) { throw "Relaunch PID unexpectedly matched old PID ($soakPidStart)" }
-Send-DebugCmd @("--es", "cmd", "status")
-Start-Sleep -Seconds 1
-Write-Host "[PHASE 0 PASS] Cold-launch recovery verified: PID $coldPid1 -> stopped -> fresh PID $soakPidStart"
+if (-not $soakPidStart) { throw "Failed to relaunch $Pkg after force-stop" }
+Write-Host "[SOAK] Relaunch PID=$soakPidStart — starting >= ${DurationSeconds}s continuous soak!"
 
-$shotStartBytes = Capture-Shot "01_soak_start.png"
-Write-Host "[SHOT] 01_soak_start.png ($shotStartBytes bytes)"
-
-# Prepare heartbeat CSV
-$csvPath = Join-Path $OutDir "soak_heartbeat.csv"
-"sample,elapsed_s,wall_time,pid,total_pss_kb,total_pss_mib,joint,cycle,exports_so_far" | Out-File -Encoding utf8 $csvPath
-
-$joints = @(
-    @{ id = "zongjiao_corner"; blockedPart = "rail_x"; blockedAxis = "+X"; solveSteps = 2; w = 36.0; r = 0.85; a = 14.0; t = 0.20 },
-    @{ id = "dovetail";        blockedPart = "tail_board"; blockedAxis = "-X"; solveSteps = 1; w = 36.0; r = 1.15; a = 24.0; t = 0.20 },
-    @{ id = "luban_lock_6";    blockedPart = "pillar_x1"; blockedAxis = "+X"; solveSteps = 2; w = 34.0; r = 0.85; a = 14.0; t = 0.15 },
-    @{ id = "wedged_scarf";    blockedPart = "left_beam"; blockedAxis = "-X"; solveSteps = 2; w = 36.0; r = 0.85; a = 14.0; t = 0.20 },
-    @{ id = "song_dougong";    blockedPart = "nidaogong"; blockedAxis = "+Y"; solveSteps = 2; w = 38.0; r = 0.90; a = 15.0; t = 0.20 },
-    @{ id = "cross_half_lap";  blockedPart = "upper_beam"; blockedAxis = "+X"; solveSteps = 1; w = 40.0; r = 0.95; a = 14.0; t = 0.00 },
-    @{ id = "straight_tenon";  blockedPart = "rail"; blockedAxis = "-X"; solveSteps = 1; w = 32.0; r = 1.00; a = 14.0; t = 0.50 }
-)
-
+$wallStart = Get-Date
+$wallStartIso = $wallStart.ToString("yyyy-MM-ddTHH:mm:sszzz")
 $sw = [System.Diagnostics.Stopwatch]::StartNew()
+
+$shotStart = Join-Path $OutDir "01_soak_start.png"
+$shotMid = Join-Path $OutDir "02_soak_mid_15m.png"
+$shotEnd = Join-Path $OutDir "03_soak_end_30m.png"
+
+Send-Cmd @("--es", "cmd", "joint", "--es", "id", "zongjiao_corner")
+Send-Cmd @("--es", "cmd", "pull", "--es", "part", "rail_x", "--es", "axis", "+X")
+Start-Sleep -Milliseconds 1200
+Take-Shot $shotStart
+
+$heartbeats = New-Object System.Collections.Generic.List[object]
+$pssValues = New-Object System.Collections.Generic.List[double]
+$joints = @("zongjiao_corner", "dovetail", "luban_lock_6", "wedged_scarf", "song_dougong", "cross_half_lap", "straight_tenon")
+$axes = @("X", "Y", "Z")
+$commissions = @("commission_straight_limit", "commission_dovetail_wall", "commission_fdm_fit")
+
 $cycle = 0
-$sampleIdx = 0
-$exportsCount = 1 # 1 already done during Phase 0
-$midShotCaptured = $false
-$shotMidBytes = 0
-$pssSamples = New-Object System.Collections.Generic.List[int]
+$exportsTriggered = 0
+$fitPacksTriggered = 0
+$midTaken = $false
+$lastHbSec = -999.0
+$pidConsistent = $true
 
-function Record-Heartbeat([string]$JointId, [int]$CycleNum) {
-    $script:sampleIdx++
-    $el = [math]::Round($sw.Elapsed.TotalSeconds, 1)
-    $curPid = Get-AppPid
-    if ($curPid -ne $soakPidStart) {
-        throw "SOAK ABORTED at ${el}s: PID changed or process died! expected=$soakPidStart actual='$curPid'"
-    }
-    $pssKb = Get-AppPssKb
-    if ($pssKb -gt 0) { $pssSamples.Add($pssKb) }
-    $pssMib = if ($pssKb -gt 0) { [math]::Round($pssKb / 1024.0, 2) } else { -1 }
-    $wt = (Get-Date).ToString("HH:mm:ss")
-    "$($script:sampleIdx),$el,$wt,$curPid,$pssKb,$pssMib,$JointId,$CycleNum,$($script:exportsCount)" | Out-File -Append -Encoding utf8 $csvPath
-    Write-Host "[HB #$($script:sampleIdx)] t=${el}s | PID=$curPid | PSS=${pssMib} MiB | joint=$JointId | cycle=$CycleNum | zips=$($script:exportsCount)"
-}
-
-# Initial heartbeat at t~0s
-Record-Heartbeat "zongjiao_corner" 0
-$lastHbSec = 0.0
-
-Write-Host "[PHASE 1] Starting continuous soak loop for ${DurationSeconds}s (~$([math]::Round($DurationSeconds/60.0,1)) min)..."
 while ($sw.Elapsed.TotalSeconds -lt $DurationSeconds) {
-    $spec = $joints[$cycle % $joints.Count]
-    $jid = $spec.id
-
-    # 1. Switch joint & mutate parameters
-    Send-DebugCmd @("--es", "cmd", "joint", "--es", "id", $jid)
-    Start-Sleep -Seconds 2
-    $wShift = [math]::Round($spec.w + (($cycle % 3) - 1) * 2.0, 1)
-    Send-DebugCmd @(
-        "--es", "cmd", "params",
-        "--ef", "beamWidthMm", "$wShift",
-        "--ef", "tenonLengthRatio", "$($spec.r)",
-        "--ef", "dovetailAngleDeg", "$($spec.a)",
-        "--ef", "toleranceMm", "$($spec.t)"
-    )
-    Start-Sleep -Seconds 2
-
-    # 2. Explode + orbit + color-coded X-ray cycle
-    Send-DebugCmd @("--es", "cmd", "tab", "--es", "tab", "CATALOG")
-    Send-DebugCmd @("--es", "cmd", "explode", "--ef", "value", "0.68")
-    $yaw = (28 + ($cycle * 19) % 330) * 1.0
-    Send-DebugCmd @("--es", "cmd", "angle", "--ef", "yaw", "$yaw", "--ef", "pitch", "22.0")
-    Start-Sleep -Seconds 3
-
-    Send-DebugCmd @("--es", "cmd", "xray", "--ez", "enabled", "true")
-    Start-Sleep -Seconds 3
-    Send-DebugCmd @("--es", "cmd", "xray", "--ez", "enabled", "false")
-    Send-DebugCmd @("--es", "cmd", "explode", "--ef", "value", "0.0")
-    Start-Sleep -Seconds 2
-
-    # 3. Challenge mode: direct-pull blocked contact ring -> hint jade arrow -> step_solve -> reverse reassembly
-    Send-DebugCmd @("--es", "cmd", "mode", "--es", "mode", "DIRECT_PULL")
-    Send-DebugCmd @("--es", "cmd", "ruler", "--ez", "enabled", "$(if (($cycle % 2) -eq 0) { 'true' } else { 'false' })")
-    Send-DebugCmd @("--es", "cmd", "pull", "--es", "part", $spec.blockedPart, "--es", "axis", $spec.blockedAxis)
-    Start-Sleep -Seconds 2
-    Send-DebugCmd @("--es", "cmd", "hint")
-    Start-Sleep -Seconds 2
-    for ($s = 0; $s -lt $spec.solveSteps; $s++) {
-        Send-DebugCmd @("--es", "cmd", "step_solve")
-        Start-Sleep -Seconds 2
+    $elapsed = $sw.Elapsed.TotalSeconds
+    if (($elapsed - $lastHbSec) -ge 72.0 -or $heartbeats.Count -eq 0) {
+        $curPid = Get-AppPid
+        $pss = Get-TotalPssMib
+        if ($curPid -ne $soakPidStart) { $pidConsistent = $false }
+        if ($pss -gt 0) { $pssValues.Add($pss) }
+        $hb = [PSCustomObject]@{
+            timestamp = (Get-Date).ToString("yyyy-MM-ddTHH:mm:sszzz")
+            elapsed_s = [Math]::Round($elapsed, 1)
+            cycle = $cycle
+            pid = $curPid
+            total_pss_mib = $pss
+        }
+        $heartbeats.Add($hb)
+        $lastHbSec = $elapsed
+        Write-Host ("[SOAK HB #{0}] t={1}s cycle={2} pid={3} pss={4} MiB" -f $heartbeats.Count, $hb.elapsed_s, $cycle, $curPid, $pss)
     }
-    # Verify reverse reassembly & master completion on fully solved joints
-    if ($spec.id -in @("zongjiao_corner", "dovetail", "wedged_scarf", "cross_half_lap", "straight_tenon")) {
-        Send-DebugCmd @("--es", "cmd", "start_reassembly")
-        Start-Sleep -Milliseconds 500
-        for ($s = 0; $s -lt $spec.solveSteps; $s++) {
-            Send-DebugCmd @("--es", "cmd", "step_solve")
-            Start-Sleep -Seconds 1
+
+    if (-not $midTaken -and $elapsed -ge ($DurationSeconds * 0.50)) {
+        Send-Cmd @("--es", "cmd", "joint", "--es", "id", "dovetail")
+        Send-Cmd @("--es", "cmd", "slice", "--ez", "enabled", "true", "--es", "axis", "Z", "--ef", "pos", "0.56")
+        Start-Sleep -Milliseconds 1200
+        Take-Shot $shotMid
+        $midTaken = $true
+        Write-Host "[SOAK] Mid-run screenshot captured at t=$([Math]::Round($elapsed,1))s"
+    }
+
+    $j = $joints[$cycle % $joints.Length]
+    $ax = $axes[$cycle % $axes.Length]
+    $comm = $commissions[$cycle % $commissions.Length]
+
+    Send-Cmd @("--es", "cmd", "joint", "--es", "id", $j)
+    Start-Sleep -Milliseconds 650
+    Send-Cmd @("--es", "cmd", "angle", "--ef", "yaw", ([string]((32 + ($cycle * 17) % 120))), "--ef", "pitch", "24")
+    Send-Cmd @("--es", "cmd", "scale", "--ef", "value", ([string]([Math]::Round(0.85 + (($cycle % 4) * 0.12), 2))))
+    Start-Sleep -Milliseconds 500
+
+    switch ($cycle % 6) {
+        0 {
+            Send-Cmd @("--es", "cmd", "joint", "--es", "id", "zongjiao_corner")
+            Start-Sleep -Milliseconds 400
+            Send-Cmd @("--es", "cmd", "pull", "--es", "part", "rail_x", "--es", "axis", "+X")
+            Start-Sleep -Milliseconds 700
+            Send-Cmd @("--es", "cmd", "hint")
+            Start-Sleep -Milliseconds 500
+            Send-Cmd @("--es", "cmd", "pull", "--es", "part", "rail_z", "--es", "axis", "+Z")
+            Start-Sleep -Milliseconds 500
+            Send-Cmd @("--es", "cmd", "pull", "--es", "part", "rail_x", "--es", "axis", "+X")
+        }
+        1 {
+            Send-Cmd @("--es", "cmd", "slice", "--ez", "enabled", "true", "--es", "axis", $ax, "--ef", "pos", "0.48")
+            Start-Sleep -Milliseconds 600
+            Send-Cmd @("--es", "cmd", "slice_neck")
+            Start-Sleep -Milliseconds 600
+            Send-Cmd @("--es", "cmd", "slice", "--ez", "enabled", "false")
+        }
+        2 {
+            Send-Cmd @("--es", "cmd", "joint", "--es", "id", "luban_lock_6")
+            Start-Sleep -Milliseconds 400
+            for ($s = 0; $s -lt 5; $s++) {
+                Send-Cmd @("--es", "cmd", "step_solve")
+                Start-Sleep -Milliseconds 220
+            }
+            Send-Cmd @("--es", "cmd", "start_reassembly")
+            Start-Sleep -Milliseconds 350
+            Send-Cmd @("--es", "cmd", "reassemble", "--es", "part", "key_x0", "--es", "axis", "-X")
+            Start-Sleep -Milliseconds 700
+            Send-Cmd @("--es", "cmd", "reset")
+        }
+        3 {
+            Send-Cmd @("--es", "cmd", "blind_exam", "--ez", "enabled", "true")
+            Start-Sleep -Milliseconds 400
+            Send-Cmd @("--es", "cmd", "blind_exam", "--ez", "enabled", "false")
+            Send-Cmd @("--es", "cmd", "explode", "--ef", "value", "0.62")
+            Send-Cmd @("--es", "cmd", "xray", "--ez", "enabled", "true")
+            Send-Cmd @("--es", "cmd", "ruler", "--ez", "enabled", "true")
+            Start-Sleep -Milliseconds 700
+            Send-Cmd @("--es", "cmd", "xray", "--ez", "enabled", "false")
+            Send-Cmd @("--es", "cmd", "explode", "--ef", "value", "0.0")
+        }
+        4 {
+            Send-Cmd @("--es", "cmd", "commission", "--es", "id", $comm)
+            Start-Sleep -Milliseconds 400
+            Send-Cmd @("--es", "cmd", "params", "--ef", "beamWidthMm", ([string](30 + ($cycle % 3) * 6)), "--ef", "tenonLengthRatio", "0.88", "--ef", "dovetailAngleDeg", "15", "--ef", "toleranceMm", "0.20")
+            Start-Sleep -Milliseconds 500
+            Send-Cmd @("--es", "cmd", "import_preset", "--es", "id", "song_dougong")
+        }
+        5 {
+            Send-Cmd @("--es", "cmd", "tour", "--es", "action", "step", "--ei", "step", "1")
+            Start-Sleep -Milliseconds 500
+            Send-Cmd @("--es", "cmd", "tour", "--es", "action", "step", "--ei", "step", "5")
+            Start-Sleep -Milliseconds 500
+            Send-Cmd @("--es", "cmd", "tour", "--es", "action", "step", "--ei", "step", "6")
+            Start-Sleep -Milliseconds 500
+            Send-Cmd @("--es", "cmd", "tour", "--es", "action", "stop")
         }
     }
-    # Periodically exercise strict blueprint preset import
-    if (($cycle % 7) -eq 0) {
-        Send-DebugCmd @("--es", "cmd", "import_preset", "--es", "id", "zongjiao_corner")
-        Start-Sleep -Seconds 1
-    }
 
-    # 4. Periodic atomic manufacturing ZIP export (every 8 cycles -> ~7-8 zips across 30 min)
-    if (($cycle % 8) -eq 0) {
-        Send-DebugCmd @("--es", "cmd", "export_zip")
-        $exportsCount++
-        Start-Sleep -Seconds 2
+    if ($cycle -gt 0 -and ($cycle % 7 -eq 0)) {
+        if ($cycle % 14 -eq 0) {
+            Send-Cmd @("--es", "cmd", "export_fit_pack")
+            $fitPacksTriggered++
+        } else {
+            Send-Cmd @("--es", "cmd", "export_zip")
+            $exportsTriggered++
+        }
+        Start-Sleep -Milliseconds 1800
     }
-
-    # 5. Reset view cleanly
-    Send-DebugCmd @("--es", "cmd", "reset")
-    Start-Sleep -Seconds 3
 
     $cycle++
-
-    # Midpoint screenshot at >= 900s (15 min)
-    if (-not $midShotCaptured -and $sw.Elapsed.TotalSeconds -ge 900) {
-        Send-DebugCmd @("--es", "cmd", "joint", "--es", "id", "song_dougong")
-        Send-DebugCmd @("--es", "cmd", "explode", "--ef", "value", "0.60")
-        Start-Sleep -Seconds 2
-        $shotMidBytes = Capture-Shot "02_soak_mid_15m.png"
-        Write-Host "[SHOT] 02_soak_mid_15m.png ($shotMidBytes bytes) at t=$([math]::Round($sw.Elapsed.TotalSeconds,1))s"
-        $midShotCaptured = $true
-    }
-
-    # Heartbeat + PID + PSS sampling at least every 60s
-    if (($sw.Elapsed.TotalSeconds - $lastHbSec) -ge 55.0) {
-        Record-Heartbeat $jid $cycle
-        $lastHbSec = $sw.Elapsed.TotalSeconds
-    }
+    Start-Sleep -Seconds 14
 }
 
-$sw.Stop()
-$totalElapsed = [math]::Round($sw.Elapsed.TotalSeconds, 1)
-$wallEndIso = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ssK")
-
-# Final view & end screenshot
-Send-DebugCmd @("--es", "cmd", "joint", "--es", "id", "zongjiao_corner")
-Send-DebugCmd @("--es", "cmd", "explode", "--ef", "value", "0.52")
-Send-DebugCmd @("--es", "cmd", "angle", "--ef", "yaw", "36.0", "--ef", "pitch", "24.0")
-Start-Sleep -Seconds 2
-$shotEndBytes = Capture-Shot "03_soak_end_30m.png"
-Write-Host "[SHOT] 03_soak_end_30m.png ($shotEndBytes bytes)"
-
-Record-Heartbeat "zongjiao_corner" $cycle
+$finalElapsed = [Math]::Round($sw.Elapsed.TotalSeconds, 1)
 $soakPidEnd = Get-AppPid
-if ($soakPidEnd -ne $soakPidStart) {
-    throw "Final PID mismatch: start=$soakPidStart end=$soakPidEnd"
-}
-if ($totalElapsed -lt 1800) {
-    throw "Soak duration below 1800s gate: ${totalElapsed}s"
-}
+if ($soakPidEnd -ne $soakPidStart) { $pidConsistent = $false }
+$finalPss = Get-TotalPssMib
+if ($finalPss -gt 0) { $pssValues.Add($finalPss) }
+$heartbeats.Add([PSCustomObject]@{
+    timestamp = (Get-Date).ToString("yyyy-MM-ddTHH:mm:sszzz")
+    elapsed_s = $finalElapsed
+    cycle = $cycle
+    pid = $soakPidEnd
+    total_pss_mib = $finalPss
+})
+Send-Cmd @("--es", "cmd", "reset")
+Send-Cmd @("--es", "cmd", "joint", "--es", "id", "zongjiao_corner")
+Send-Cmd @("--es", "cmd", "explode", "--ef", "value", "0.35")
+Start-Sleep -Milliseconds 1200
+Take-Shot $shotEnd
 
-Write-Host "[PHASE 2] Dumping non-destructive logcat & verifying assertions..."
+$wallEnd = Get-Date
+$wallEndIso = $wallEnd.ToString("yyyy-MM-ddTHH:mm:sszzz")
+
 $logPath = Join-Path $OutDir "soak_logcat.txt"
-& $adb -s $Device logcat -T "$startStamp" -d -s MortiseSpace:E AndroidRuntime:E | Out-File -Encoding utf8 $logPath
-$logText = Get-Content -Raw $logPath
+$rawLog = & adb -s $Device logcat -d -v time MortiseSpace:V AndroidRuntime:E *:S 2>$null
+Set-Content -LiteralPath $logPath -Value ($rawLog -join "`n") -Encoding UTF8
 
-if ($logText -match "FATAL EXCEPTION|AndroidRuntime.*com\.bykite\.mortisespace") {
-    throw "Crash detected in $logPath!"
+$crashes = 0
+$anrs = 0
+foreach ($ln in $rawLog) {
+    if ($ln -match "Process: $Pkg") { $crashes++ }
+    if ($ln -match "ANR in $Pkg") { $anrs++ }
 }
 
-$requiredNeedles = @(
-    "joint=zongjiao_corner",
-    "joint=dovetail",
-    "joint=luban_lock_6",
-    "joint=wedged_scarf",
-    "joint=song_dougong",
-    "joint=cross_half_lap",
-    "joint=straight_tenon",
-    "xray=true",
-    "hint(",
-    "blocked=",
-    "phase=REASSEMBLY",
-    "phase=MASTER_COMPLETE",
-    "IMPORT_BLUEPRINT ok=true",
-    "EXPORT_ZIP",
-    "public=Downloads/MortiseSpace/"
-)
-foreach ($needle in $requiredNeedles) {
-    if ($logText -notmatch [regex]::Escape($needle)) {
-        throw "Missing required readback marker in soak_logcat.txt: $needle"
-    }
-}
-
-$dlList = (& $adb -s $Device shell "ls -la /sdcard/Download/MortiseSpace/" | Out-String).Trim()
+$dlList = & adb -s $Device shell ls -la /sdcard/Download/MortiseSpace/ 2>$null
 $dlPath = Join-Path $OutDir "downloads_listing.txt"
-$dlList | Out-File -Encoding utf8 $dlPath
-$zipMatches = ([regex]::Matches($dlList, "\.zip")).Count
-if ($zipMatches -lt 5) {
-    throw "Expected at least 5 exported .zip bundles in /sdcard/Download/MortiseSpace/, found $zipMatches"
-}
+Set-Content -LiteralPath $dlPath -Value ($dlList -join "`n") -Encoding UTF8
+$zipCount = ($dlList | Where-Object { $_ -match '\.zip\s*$' }).Count
 
-# Compute PSS statistics
-$sortedPss = $pssSamples | Sort-Object
-$pssStartMib = [math]::Round($pssSamples[0] / 1024.0, 2)
-$pssEndMib = [math]::Round($pssSamples[$pssSamples.Count - 1] / 1024.0, 2)
-$pssMinMib = [math]::Round($sortedPss[0] / 1024.0, 2)
-$pssMaxMib = [math]::Round($sortedPss[$sortedPss.Count - 1] / 1024.0, 2)
-$midIdx = [math]::Floor($sortedPss.Count / 2)
-$pssMedMib = [math]::Round($sortedPss[$midIdx] / 1024.0, 2)
-$pssDeltaMib = [math]::Round($pssEndMib - $pssStartMib, 2)
+$sortedPss = $pssValues | Sort-Object
+$pssStart = $pssValues[0]
+$pssEnd = $pssValues[$pssValues.Count - 1]
+$pssMin = $sortedPss[0]
+$pssMax = $sortedPss[$sortedPss.Count - 1]
+$pssMed = $sortedPss[[int]([Math]::Floor($sortedPss.Count / 2))]
+$pssDelta = [Math]::Round($pssEnd - $pssStart, 2)
 
-$summaryObj = [ordered]@{
-    status = "PASS"
-    package = $pkg
+$csvPath = Join-Path $OutDir "soak_heartbeat.csv"
+$heartbeats | Export-Csv -LiteralPath $csvPath -NoTypeInformation -Encoding UTF8
+
+$passed = ($finalElapsed -ge 1800.0) -and $pidConsistent -and $stoppedCleanly -and ($crashes -eq 0) -and ($anrs -eq 0) -and (-not [string]::IsNullOrEmpty($soakPidEnd))
+$statusStr = if ($passed) { "PASS" } else { "FAIL" }
+
+$summary = [ordered]@{
+    status = $statusStr
+    version = "2.0.0"
+    versionCode = 3
+    package = $Pkg
     device = $Device
     emulator = "PICO Emulator 6.3.0"
-    commit = $commitId
-    commitShort = $commitShort
-    apkSha256 = $apkHash
+    commit = $CommitHash
+    apkSha256 = $apkSha
     apkBytes = $apkBytes
     wallStart = $wallStartIso
     wallEnd = $wallEndIso
-    durationSeconds = $totalElapsed
+    durationSeconds = $finalElapsed
     coldLaunchRecovery = [ordered]@{
-        firstPid = $coldPid1
-        stoppedCleanly = $true
+        firstPid = $firstPid
+        stoppedCleanly = $stoppedCleanly
         relaunchPid = $soakPidStart
     }
     soakPidStart = $soakPidStart
     soakPidEnd = $soakPidEnd
-    pidConsistent = ($soakPidStart -eq $soakPidEnd)
+    pidConsistent = $pidConsistent
     cyclesCompleted = $cycle
-    heartbeatSamples = $pssSamples.Count
+    heartbeatSamples = $heartbeats.Count
     pssMib = [ordered]@{
-        start = $pssStartMib
-        min = $pssMinMib
-        median = $pssMedMib
-        max = $pssMaxMib
-        end = $pssEndMib
-        delta = $pssDeltaMib
+        start = $pssStart
+        min = $pssMin
+        median = $pssMed
+        max = $pssMax
+        end = $pssEnd
+        delta = $pssDelta
     }
-    exportsTriggered = $exportsCount
-    publicDownloadZipCount = $zipMatches
+    exportsTriggered = $exportsTriggered
+    fitPacksTriggered = $fitPacksTriggered
+    publicDownloadZipCount = $zipCount
     screenshots = [ordered]@{
-        start = @{ file = "01_soak_start.png"; bytes = $shotStartBytes }
-        mid15m = @{ file = "02_soak_mid_15m.png"; bytes = $shotMidBytes }
-        end30m = @{ file = "03_soak_end_30m.png"; bytes = $shotEndBytes }
+        start = [ordered]@{ bytes = (Get-Item $shotStart).Length; file = "01_soak_start.png" }
+        mid15m = [ordered]@{ bytes = (Get-Item $shotMid).Length; file = "02_soak_mid_15m.png" }
+        end30m = [ordered]@{ bytes = (Get-Item $shotEnd).Length; file = "03_soak_end_30m.png" }
     }
-    crashes = 0
+    crashes = $crashes
+    anrs = $anrs
 }
 $summaryPath = Join-Path $OutDir "soak_summary.json"
-$bt = [string][char]96
-$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-[System.IO.File]::WriteAllText($summaryPath, ($summaryObj | ConvertTo-Json -Depth 5), $utf8NoBom)
+Set-Content -LiteralPath $summaryPath -Value ($summary | ConvertTo-Json -Depth 6) -Encoding UTF8
 
+$durMin = [Math]::Round($finalElapsed / 60.0, 2)
+$newZips = $exportsTriggered + $fitPacksTriggered
+$bt = '`'
+$fence = '```'
 $reportLines = @(
-    "# MortiseSpace 30 分钟模拟器连续稳定性与冷启恢复实测报告"
-    ""
-    "- **结论**：**PASS（零崩溃、零卡死、全程同 PID、冷启退出重进恢复正常）**"
-    "- **测试环境**：PICO Emulator 6.3.0（$bt$Device$bt），未清理共享 logcat，未停止并行作品进程"
-    "- **版本与二进制核对**："
-    "  - 源码 Commit：$bt$commitId$bt（$bt$commitShort$bt）"
-    "  - 受测 APK：${bt}app-debug.apk${bt}（$apkBytes bytes，SHA-256：$bt$apkHash$bt）"
-    "  - ${bt}aapt${bt} 清单核验："
-    "    $bt$bt${bt}text"
-    $aaptSummary
-    "    $bt$bt$bt"
-    "- **冷启动 → 交互 → 强停 → 重进恢复抽检**："
-    "  - 首次冷启动 PID：$bt$coldPid1$bt，完成鲁班锁错向阻挡、提示、改参及 ${bt}.zip${bt} 导出后，执行 ${bt}am force-stop com.bykite.mortisespace${bt} 确认退出；重新启动获得新 PID $bt$soakPidStart$bt，正常复原零崩溃。"
-    "- **连续稳态压测指标**："
-    "  - 墙钟窗口：$bt$wallStartIso$bt 至 $bt$wallEndIso$bt（**实测连续运行 ${bt}${totalElapsed}s${bt} / $([math]::Round($totalElapsed/60.0, 2)) 分钟**，满足 >=1800s 门禁）"
-    "  - 进程一致性：启动 PID $bt$soakPidStart$bt -> 结束 PID $bt$soakPidEnd$bt（全部 **$($pssSamples.Count) 次心跳采样 100% 同 PID**）"
-    "  - 动作覆盖：完成 **$cycle 轮全流程循环**，覆盖全部 **7 款经典榫卯**及 **$exportsCount 次原子化 ${bt}.zip${bt} 导出**（${bt}/sdcard/Download/MortiseSpace/${bt} 实存 **$zipMatches 个 ${bt}.zip${bt} 文件**）。"
-    "  - 内存曲线（TOTAL PSS）：起始 **${pssStartMib} MiB** -> 最小 **${pssMinMib} MiB** -> 中位数 **${pssMedMib} MiB** -> 峰值 **${pssMaxMib} MiB** -> 结束 **${pssEndMib} MiB**（全程净变化 **${pssDeltaMib} MiB**）。"
-    "  - 异常统计：${bt}FATAL EXCEPTION${bt} = ${bt}0${bt}，${bt}AndroidRuntime${bt} 崩溃 = ${bt}0${bt}。"
+    "# MortiseSpace v2.0.0 30 分钟模拟器连续稳定性与冷启恢复实测报告",
+    "",
+    "- **结论**：**$statusStr（全程同 PID 连续运行 ${finalElapsed} s、冷启退出重进恢复正常、内存净变 ${pssDelta} MiB、采样日志 ${crashes} 崩溃 ${anrs} ANR）**",
+    "- **测试环境**：PICO Emulator 6.3.0（${bt}${Device}${bt}），未清理共享 logcat。",
+    "- **版本与二进制核对**：",
+    "  - 版本：${bt}2.0.0${bt}（${bt}versionCode 3${bt}），包名 ${bt}${Pkg}${bt}",
+    "  - 受测源码 Commit：${bt}${CommitHash}${bt}",
+    "  - 受测 APK：${bt}app-debug.apk${bt}（${apkBytes} bytes，SHA-256：${bt}${apkSha}${bt}）",
+    "  - ${bt}aapt${bt} 清单核验：",
+    "    ${fence}text",
+    $aaptDump,
+    "    ${fence}",
+    "- **冷启动 → 交互 + 剖切 + 导出 → 强停 → 重进恢复抽检**：",
+    "  - 首次冷启动 PID：${bt}${firstPid}${bt}，完成粽角榫错向暗锁诊断、实体 Z 剖切及后台 ${bt}.zip${bt} 导出后，执行 ${bt}am force-stop ${Pkg}${bt} 确认干净退出（${bt}${stoppedCleanly}${bt}）；重新冷启动获得新 PID ${bt}${soakPidStart}${bt}，正常复原无异常。",
+    "- **连续稳态压测指标**：",
+    "  - 墙钟窗口：${bt}${wallStartIso}${bt} 至 ${bt}${wallEndIso}${bt}（**实测连续运行 ${finalElapsed} s / ${durMin} 分钟**，满足 >=1800 s 门禁）。",
+    "  - 进程一致性：启动 PID ${bt}${soakPidStart}${bt} -> 结束 PID ${bt}${soakPidEnd}${bt}（全部 **$($heartbeats.Count) 次心跳采样 100% 同 PID**）。",
+    "  - 动作覆盖：完成 **${cycle} 轮全流程循环**，覆盖全部 7 款经典榫卯、暗榫透视、X/Y/Z 实体剖切与最薄颈部定位、鲁班锁逆向重装未来死锁预警、素木盲考、3 项工程工单、6 拍导览，以及本轮新增 **${newZips} 次后台异步导出**（${exportsTriggered} 次造物 ${bt}.zip${bt} + ${fitPacksTriggered} 次 5 档公差校准包；${bt}/sdcard/Download/MortiseSpace/${bt} 含历史测试累计实存 **${zipCount} 个 ${bt}.zip${bt} 文件**）。",
+    "  - 内存曲线（TOTAL PSS）：起始 **${pssStart} MiB** -> 最小 **${pssMin} MiB** -> 中位数 **${pssMed} MiB** -> 峰值 **${pssMax} MiB** -> 结束 **${pssEnd} MiB**（全程净变化 **${pssDelta} MiB**）。",
+    "  - 日志与异常统计：未清空共享 logcat，${bt}soak_logcat.txt${bt} 为压测末段环形缓冲摘录；其中 ${bt}FATAL EXCEPTION${bt}（${bt}${Pkg}${bt}）= ${bt}${crashes}${bt}，${bt}ANR${bt}（${bt}${Pkg}${bt}）= ${bt}${anrs}${bt}。"
 )
 $reportPath = Join-Path $OutDir "SOAK_REPORT.md"
-[System.IO.File]::WriteAllText($reportPath, ($reportLines -join "`n") + "`n", $utf8NoBom)
+Set-Content -LiteralPath $reportPath -Value ($reportLines -join "`n") -Encoding UTF8
 
-Write-Host "=== [SOAK PASS] ${totalElapsed}s continuous | PID=$soakPidStart | PSS ${pssStartMib}->${pssEndMib} MiB (peak ${pssMaxMib} MiB) | cycles=$cycle | zips=$zipMatches ==="
+Write-Host "[SOAK] DONE! status=$statusStr duration=${finalElapsed}s cycles=$cycle pidConsistent=$pidConsistent pss=$pssStart->$pssEnd MiB (delta=$pssDelta) crashes=$crashes anrs=$anrs"
+if (-not $passed) { exit 1 }

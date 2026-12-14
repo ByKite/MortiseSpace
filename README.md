@@ -56,15 +56,15 @@ flowchart LR
 环境要求：JDK 17 或 JDK 21、Android SDK 35、`arm64-v8a`、PICO Spatial SDK `6.3.4`。应用 100% 离线运行，无网络权限，无需登录。
 
 ```bash
-# 1. 运行全部 78 项 JVM 单元测试（0 失败 0 跳过，含 378 组全参数域扫描）
+# 1. 运行全部 78 项 JVM 单元测试（0 失败 0 跳过，含 378 组离散参数组合扫描）
 ./gradlew testDebugUnitTest --no-daemon
 
 # 2. 复现桌面 JVM 内核性能基准并刷新 docs/BENCHMARK.md
 ./gradlew testDebugUnitTest --tests "com.bykite.mortisespace.mortisecore.MortiseBenchmarkTest" \
   "-Dmortise.benchmark.out=$PWD/docs/BENCHMARK.md" --rerun-tasks --no-daemon
 
-# 3. 导出全部 7 款制造包 + 2 套 5 档校准包并用独立 Python 脚本做半边 2-流形审计
-./gradlew testDebugUnitTest --tests "com.bykite.mortisespace.mortisecore.MortiseCoreV20Test.exportAllBundlesForExternalStlAudit" \
+# 3. 导出全部 7 款默认制造包（23 件）+ 2 套 5 档校准包（25 件）并用独立 Python 脚本做半边 2-流形审计
+./gradlew testDebugUnitTest --tests "com.bykite.mortisespace.mortisecore.MortiseCoreV20Test.exportAllJointsAndFitPacksForExternalTopologyAudit" \
   "-Dmortise.stl.audit.dir=$PWD/build/stl_audit" --rerun-tasks --no-daemon
 python scripts/verify_stl_watertight.py build/stl_audit --report docs/STL_TOPOLOGY_REPORT.md
 
@@ -72,11 +72,11 @@ python scripts/verify_stl_watertight.py build/stl_audit --report docs/STL_TOPOLO
 ./gradlew assembleDebug assembleRelease --no-daemon
 ```
 
-- **78 项 JVM 单元测试全通过**：包括 `MortiseCoreTest`（40 项）、`MortiseCoreV11Test`（24 项，含 **7 款木构 × 截面/榫长/倾角/公差 = 378 组全参数域网格扫描**）、`MortiseCoreV20Test`（13 项，覆盖宋式散斗正口验证、燕尾平行斜壁恒定间隙、实体剖切封口与最薄颈部、精确接触多边形面积、约束图暗锁诊断、未来死锁预警、示范防刷星、纯 Kotlin 48 kHz 音效合成、工程工单验收、5 档校准包、SVG 剖面图与 `JointRegistry` 扩展注册）以及 `MortiseBenchmarkTest`（1 项）。
-- **独立 Python STL 水密流形审计（[`docs/STL_TOPOLOGY_REPORT.md`](docs/STL_TOPOLOGY_REPORT.md)）**：对 7 款默认制造包和 2 套 5 档公差校准包共计 **48 个 STL 网格（9,780 个三角面）** 做独立半边拓扑校验，**48/48 全部通过**：`open_edges = 0`、`non_manifold_edges = 0`、`flipped_windings = 0`，有向体积全正，且随 `0.10 → 0.30 mm` 公差递增呈严格单调收缩。
+- **78 项 JVM 单元测试全通过**：包括 `MortiseCoreTest`（40 项）、`MortiseCoreV11Test`（24 项，含 **7 款木构 × 截面/榫长/倾角/公差 = 378 组离散参数组合扫描**）、`MortiseCoreV20Test`（13 项，覆盖宋式散斗正口验证、燕尾平行斜壁恒定间隙、实体剖切封口与最薄颈部、精确接触多边形面积、约束图暗锁诊断、未来死锁预警、示范防刷星、纯 Kotlin 48 kHz 音效合成、工程工单验收、5 档校准包、SVG 剖面图与 `JointRegistry` 扩展注册）以及 `MortiseBenchmarkTest`（1 项）。
+- **独立 Python STL 水密流形审计（[`docs/STL_TOPOLOGY_REPORT.md`](docs/STL_TOPOLOGY_REPORT.md)）**：对 7 款默认制造包（23 件）和 2 套 5 档公差校准包（25 件）共计 **48 个 STL 网格（9,780 个三角面）** 做独立半边拓扑校验，**48/48 全部通过**：`open_edges = 0`、`non_manifold_edges = 0`、`flipped_windings = 0`，有向体积全正，且随 `0.10 → 0.30 mm` 公差递增呈严格单调收缩。
 - **桌面 JVM 内核性能基准（[`docs/BENCHMARK.md`](docs/BENCHMARK.md)）**：Windows 11 / Java 21.0.8 单线程实测（预热 20 次、采样 60 次）：七款木构网格重建 P95 `< 1.29 ms`（最重的六柱鲁班锁 6 件 / 1,496 面 P50 `0.8934 ms` / P95 `1.2812 ms`），六轴 SAT 扫掠 P95 `< 0.30 ms`，实时实体 Z 剖切封口 P95 `< 0.30 ms`，BFS 求解 P95 `< 0.37 ms`，单次序列化 ZIP+SVG 造物包 P95 `< 12.4 ms`。**以上为桌面 JVM 纯内核计算耗时，不含 PICO 头显渲染与合成开销。**
 - **力学口径与运行环境声明**：右侧力学指标与导出 JSON 均就地标注 **`教学简化模型（非有限元 FEA）`**，基于颈部最小截面积与咬合面积几何比值估算，不替代工程有限元仿真或破坏试验。所有渲染、空间音频绑定、交互、导出与稳定性数据均采自 **PICO Emulator 6.3.0**（`emulator-5554`），未宣称实体头显帧率；实体 3D 打印卡尺测量表已备于 [`docs/PRINT_VALIDATION.md`](docs/PRINT_VALIDATION.md)，待线下阶段完成实机打印后补录。
-- **30 分钟连续稳定性与冷启恢复实测（v2.0.0）**：在 **PICO Emulator 6.3.0** 上先完成冷启动（`PID 23175`）→ 粽角榫暗锁诊断 + Z 剖切 + 后台 `.zip` 导出 → `am force-stop` 干净退出 → 重新启动（`PID 23329`）复原抽检，随后连续自动运行 **30 分 40.5 秒（`1840.5 s`）**、完成 **97 轮全七款木构循环**（含暗榫透视、X/Y/Z 实体剖切与最薄颈部定位、鲁班锁逆向重装未来死锁预警、素木盲考、三项设计工单、6 拍导览以及 7 次普通 `.zip` + 6 次 5 档公差校准包后台异步导出，公域 `Downloads/MortiseSpace/` 实存 47 个 `.zip`）。全部 **25 次心跳采样 100% 同 PID `23329`**，`TOTAL PSS` 从 `237.20 MiB` 到结束 `232.51 MiB`（最小 `231.86 MiB`、中位数 `235.38 MiB`、峰值 `249.73 MiB`、净变化 **`-4.69 MiB`**），零崩溃、零 ANR。完整实测报告、心跳表、日志与起/中/末三张实拍见 [`docs/soak_evidence/SOAK_REPORT.md`](docs/soak_evidence/SOAK_REPORT.md)。
+- **30 分钟连续稳定性与冷启恢复实测（v2.0.0）**：使用仓库同款压测脚本 [`scripts/soak_30min_emu.ps1`](scripts/soak_30min_emu.ps1) 在 **PICO Emulator 6.3.0** 上先完成冷启动（`PID 23175`）→ 粽角榫暗锁诊断 + Z 剖切 + 后台 `.zip` 导出 → `am force-stop` 干净退出 → 重新启动（`PID 23329`）复原抽检，随后连续自动运行 **30 分 40.5 秒（`1840.5 s`）**、完成 **97 轮全七款木构循环**（含暗榫透视、X/Y/Z 实体剖切与最薄颈部定位、鲁班锁逆向重装未来死锁预警、素木盲考、三项设计工单、6 拍导览，以及本轮新增 **13 个** `.zip` 异步导出：7 次普通 `.zip` + 6 次 5 档公差校准包；公域 `Downloads/MortiseSpace/` 含历史测试累计实存 47 个 `.zip`）。全部 **25 次心跳采样 100% 同 PID `23329`**，`TOTAL PSS` 从 `237.20 MiB` 到结束 `232.51 MiB`（最小 `231.86 MiB`、中位数 `235.38 MiB`、峰值 `249.73 MiB`、净变化 **`-4.69 MiB`**），压测结束采集的共享 logcat 环形缓冲末段摘录（`18:31:29–18:35:46`，337 行，未清理共享日志）中 `FATAL EXCEPTION` 与 `ANR` 均为 0。完整实测报告、心跳表、日志摘录与起/中/末三张实拍见 [`docs/soak_evidence/SOAK_REPORT.md`](docs/soak_evidence/SOAK_REPORT.md)。
 
 ## 开源协议
 
