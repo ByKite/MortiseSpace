@@ -1,48 +1,48 @@
 {
-  "status": "PASS",
-  "package": "com.bykite.mortisespace",
-  "device": "emulator-5554",
-  "emulator": "PICO Emulator 6.3.0",
-  "commit": "05c3366950f845626e2d23f5cf2c7c3384eb67f3",
-  "commitShort": "05c3366",
-  "apkSha256": "45729A96E3C08996AE525CC1CFFEAE93885AC0F294F7B281B710BD858343FA50",
-  "apkBytes": 31441630,
-  "wallStart": "2026-12-14T08:54:13+08:00",
-  "wallEnd": "2026-12-14T09:25:19+08:00",
-  "durationSeconds": 1836.7,
-  "coldLaunchRecovery": {
-    "firstPid": "11017",
-    "stoppedCleanly": true,
-    "relaunchPid": "11162"
-  },
-  "soakPidStart": "11162",
-  "soakPidEnd": "11162",
-  "pidConsistent": true,
-  "cyclesCompleted": 75,
-  "heartbeatSamples": 27,
-  "pssMib": {
-    "start": 214.65,
-    "min": 209.51,
-    "median": 223.41,
-    "max": 231.86,
-    "end": 213.34,
-    "delta": -1.31
-  },
-  "exportsTriggered": 11,
-  "publicDownloadZipCount": 16,
-  "screenshots": {
-    "start": {
-      "bytes": 2615848,
-      "file": "01_soak_start.png"
-    },
-    "mid15m": {
-      "bytes": 2468330,
-      "file": "02_soak_mid_15m.png"
-    },
-    "end30m": {
-      "bytes": 2461878,
-      "file": "03_soak_end_30m.png"
-    }
-  },
-  "crashes": 0
+    "status":  "PASS",
+    "package":  "com.bykite.mortisespace",
+    "device":  "emulator-5554",
+    "emulator":  "PICO Emulator 6.3.0",
+    "commit":  "e4314efddea6927a5a153e63f257ae4aed45a505",
+    "commitShort":  "e4314ef",
+    "apkSha256":  "DED872BF025002E07A5D4CD9482137EB1F2401C723805DE938C8255DCF771955",
+    "apkBytes":  31257801,
+    "wallStart":  "2026-12-14T12:15:05+08:00",
+    "wallEnd":  "2026-12-14T12:46:19+08:00",
+    "durationSeconds":  1847.4,
+    "coldLaunchRecovery":  {
+                               "firstPid":  "2422",
+                               "stoppedCleanly":  true,
+                               "relaunchPid":  "2630"
+                           },
+    "soakPidStart":  "2630",
+    "soakPidEnd":  "2630",
+    "pidConsistent":  true,
+    "cyclesCompleted":  71,
+    "heartbeatSamples":  26,
+    "pssMib":  {
+                   "start":  233.51,
+                   "min":  221.59,
+                   "median":  226.68,
+                   "max":  240.38,
+                   "end":  227.7,
+                   "delta":  -5.81
+               },
+    "exportsTriggered":  10,
+    "publicDownloadZipCount":  30,
+    "screenshots":  {
+                        "start":  {
+                                      "bytes":  2490554,
+                                      "file":  "01_soak_start.png"
+                                  },
+                        "mid15m":  {
+                                       "bytes":  2493104,
+                                       "file":  "02_soak_mid_15m.png"
+                                   },
+                        "end30m":  {
+                                       "bytes":  2482996,
+                                       "file":  "03_soak_end_30m.png"
+                                   }
+                    },
+    "crashes":  0
 }
