@@ -1,48 +1,51 @@
 {
-    "status":  "PASS",
-    "package":  "com.bykite.mortisespace",
-    "device":  "emulator-5554",
-    "emulator":  "PICO Emulator 6.3.0",
-    "commit":  "e4314efddea6927a5a153e63f257ae4aed45a505",
-    "commitShort":  "e4314ef",
-    "apkSha256":  "DED872BF025002E07A5D4CD9482137EB1F2401C723805DE938C8255DCF771955",
-    "apkBytes":  31257801,
-    "wallStart":  "2026-12-14T12:15:05+08:00",
-    "wallEnd":  "2026-12-14T12:46:19+08:00",
-    "durationSeconds":  1847.4,
-    "coldLaunchRecovery":  {
-                               "firstPid":  "2422",
-                               "stoppedCleanly":  true,
-                               "relaunchPid":  "2630"
-                           },
-    "soakPidStart":  "2630",
-    "soakPidEnd":  "2630",
-    "pidConsistent":  true,
-    "cyclesCompleted":  71,
-    "heartbeatSamples":  26,
-    "pssMib":  {
-                   "start":  233.51,
-                   "min":  221.59,
-                   "median":  226.68,
-                   "max":  240.38,
-                   "end":  227.7,
-                   "delta":  -5.81
-               },
-    "exportsTriggered":  10,
-    "publicDownloadZipCount":  30,
-    "screenshots":  {
-                        "start":  {
-                                      "bytes":  2490554,
-                                      "file":  "01_soak_start.png"
-                                  },
-                        "mid15m":  {
-                                       "bytes":  2493104,
-                                       "file":  "02_soak_mid_15m.png"
-                                   },
-                        "end30m":  {
-                                       "bytes":  2482996,
-                                       "file":  "03_soak_end_30m.png"
-                                   }
-                    },
-    "crashes":  0
+  "status": "PASS",
+  "version": "2.0.0",
+  "versionCode": 3,
+  "package": "com.bykite.mortisespace",
+  "device": "emulator-5554",
+  "emulator": "PICO Emulator 6.3.0",
+  "commit": "d2e3a7b89d14bf16f8f96e4dcd73bb064651582a",
+  "apkSha256": "5F8E9D935C5065345EE0CB0D94A7E7F0CD7797DB122684437E627A89CEBC19C8",
+  "apkBytes": 32539404,
+  "wallStart": "2026-12-14T18:05:03+08:00",
+  "wallEnd": "2026-12-14T18:35:50+08:00",
+  "durationSeconds": 1840.5,
+  "coldLaunchRecovery": {
+    "firstPid": "23175",
+    "stoppedCleanly": true,
+    "relaunchPid": "23329"
+  },
+  "soakPidStart": "23329",
+  "soakPidEnd": "23329",
+  "pidConsistent": true,
+  "cyclesCompleted": 97,
+  "heartbeatSamples": 25,
+  "pssMib": {
+    "start": 237.2,
+    "min": 231.86,
+    "median": 235.38,
+    "max": 249.73,
+    "end": 232.51,
+    "delta": -4.69
+  },
+  "exportsTriggered": 7,
+  "fitPacksTriggered": 6,
+  "publicDownloadZipCount": 47,
+  "screenshots": {
+    "start": {
+      "bytes": 1477545,
+      "file": "01_soak_start.png"
+    },
+    "mid15m": {
+      "bytes": 1443679,
+      "file": "02_soak_mid_15m.png"
+    },
+    "end30m": {
+      "bytes": 1461978,
+      "file": "03_soak_end_30m.png"
+    }
+  },
+  "crashes": 0,
+  "anrs": 0
 }

@@ -1,497 +1,337 @@
-﻿--------- beginning of main
-12-14 12:40:03.554  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:40:03.554  2630  2630 E MortiseSpace: STATE event=toggleXray joint=zongjiao_corner parts=3 tris=852 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:40:03.672  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:40:03.672  2630  2630 E MortiseSpace: STATE event=debug_explode joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:40:05.731  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=mode
-12-14 12:40:05.732  2630  2630 E MortiseSpace: STATE event=setInteractionMode(DIRECT_PULL) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:40:05.802  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=ruler
-12-14 12:40:05.802  2630  2630 E MortiseSpace: STATE event=toggleRuler joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:40:05.879  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=pull
-12-14 12:40:05.879  2630  2630 E MortiseSpace: STATE event=attemptPull(rail_x,+X) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=rail_x tol=0.20 w=38
-12-14 12:40:07.978  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=hint
-12-14 12:40:07.978  2630  2630 E MortiseSpace: STATE event=hint(rail_z,+Z) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:40:10.163  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:40:10.163  2630  2630 E MortiseSpace: STATE event=attemptPull(rail_z,+Z) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=1 blocked=none tol=0.20 w=38
-12-14 12:40:12.243  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:40:12.243  2630  2630 E MortiseSpace: STATE event=attemptPull(leg_y,-X) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY_COMPLETE removed=2 blocked=none tol=0.20 w=38
-12-14 12:40:14.321  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=start_reassembly
-12-14 12:40:14.322  2630  2630 E MortiseSpace: STATE event=startReassembly joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=REASSEMBLY removed=2 blocked=none tol=0.20 w=38
-12-14 12:40:14.903  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:40:14.904  2630  2630 E MortiseSpace: STATE event=attemptReassemble(leg_y,+X) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=REASSEMBLY removed=1 blocked=none tol=0.20 w=38
-12-14 12:40:15.966  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:40:15.966  2630  2630 E MortiseSpace: STATE event=attemptReassemble(rail_z,-Z) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=MASTER_COMPLETE removed=0 blocked=none tol=0.20 w=38
-12-14 12:40:17.034  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=import_preset
-12-14 12:40:17.036  2630  2630 E MortiseSpace: IMPORT_BLUEPRINT ok=true source=预设 joint=zongjiao_corner w=42.0 r=0.9 a=14.0 t=0.05
-12-14 12:40:18.104  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=export_zip
-12-14 12:40:18.213  2630  2630 E MortiseSpace: EXPORT_ZIP file=/storage/emulated/0/Android/data/com.bykite.mortisespace/files/exports/snapshots/zongjiao_corner_w42_r90_a140_t5_20261214_124018_105.zip bytes=9200 stlCount=3 tris=852 public=Downloads/MortiseSpace/zongjiao_corner_w42_r90_a140_t5_20261214_124018_105.zip
-12-14 12:40:20.292  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=reset
-12-14 12:40:20.293  2630  2630 E MortiseSpace: STATE event=resetAssemblyView joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.05 w=42
-12-14 12:40:23.603  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=joint
-12-14 12:40:23.607  2630  2630 E MortiseSpace: STATE event=selectJoint(dovetail) joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.05 w=42
-12-14 12:40:25.684  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=params
-12-14 12:40:25.686  2630  2630 E MortiseSpace: STATE event=updateParams joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:40:27.745  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=tab
-12-14 12:40:27.745  2630  2630 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:40:27.832  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:40:27.832  2630  2630 E MortiseSpace: STATE event=debug_explode joint=dovetail parts=2 tris=128 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:40:27.906  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=angle
-12-14 12:40:27.906  2630  2630 E MortiseSpace: STATE event=debug_angle joint=dovetail parts=2 tris=128 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:40:31.019  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:40:31.020  2630  2630 E MortiseSpace: STATE event=toggleXray joint=dovetail parts=2 tris=128 explode=0.68 xray=true ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:40:34.094  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:40:34.094  2630  2630 E MortiseSpace: STATE event=toggleXray joint=dovetail parts=2 tris=128 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:40:34.186  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:40:34.187  2630  2630 E MortiseSpace: STATE event=debug_explode joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:40:36.253  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=mode
-12-14 12:40:36.253  2630  2630 E MortiseSpace: STATE event=setInteractionMode(DIRECT_PULL) joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:40:36.329  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=ruler
-12-14 12:40:36.329  2630  2630 E MortiseSpace: STATE event=toggleRuler joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:40:36.420  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=pull
-12-14 12:40:36.421  2630  2630 E MortiseSpace: STATE event=attemptPull(tail_board,-X) joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=tail_board tol=0.20 w=34
-12-14 12:40:38.530  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=hint
-12-14 12:40:38.532  2630  2630 E MortiseSpace: STATE event=hint(socket_board,-Z) joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:40:40.645  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:40:40.646  2630  2630 E MortiseSpace: STATE event=attemptPull(socket_board,-Z) joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY_COMPLETE removed=1 blocked=none tol=0.20 w=34
-12-14 12:40:42.717  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=start_reassembly
-12-14 12:40:42.717  2630  2630 E MortiseSpace: STATE event=startReassembly joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=REASSEMBLY removed=1 blocked=none tol=0.20 w=34
-12-14 12:40:43.294  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:40:43.295  2630  2630 E MortiseSpace: STATE event=attemptReassemble(socket_board,+Z) joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=MASTER_COMPLETE removed=0 blocked=none tol=0.20 w=34
-12-14 12:40:44.361  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=reset
-12-14 12:40:44.361  2630  2630 E MortiseSpace: STATE event=resetAssemblyView joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:40:47.431  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=joint
-12-14 12:40:47.438  2630  2630 E MortiseSpace: STATE event=selectJoint(luban_lock_6) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:40:49.511  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=params
-12-14 12:40:49.514  2630  2630 E MortiseSpace: STATE event=updateParams joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=34
-12-14 12:40:51.583  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=tab
-12-14 12:40:51.583  2630  2630 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=34
-12-14 12:40:51.650  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:40:51.650  2630  2630 E MortiseSpace: STATE event=debug_explode joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=34
-12-14 12:40:51.713  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=angle
-12-14 12:40:51.713  2630  2630 E MortiseSpace: STATE event=debug_angle joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=34
-12-14 12:40:56.622  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:40:56.623  2630  2630 E MortiseSpace: STATE event=toggleXray joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=true ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=34
-12-14 12:40:59.788  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:40:59.788  2630  2630 E MortiseSpace: STATE event=toggleXray joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=34
-12-14 12:40:59.968  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:40:59.968  2630  2630 E MortiseSpace: STATE event=debug_explode joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=34
-12-14 12:41:02.081  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=mode
-12-14 12:41:02.081  2630  2630 E MortiseSpace: STATE event=setInteractionMode(DIRECT_PULL) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=34
-12-14 12:41:02.180  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=ruler
-12-14 12:41:02.180  2630  2630 E MortiseSpace: STATE event=toggleRuler joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=34
-12-14 12:41:02.276  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=pull
-12-14 12:41:02.276  2630  2630 E MortiseSpace: STATE event=attemptPull(pillar_x1,+X) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=pillar_x1 tol=0.15 w=34
-12-14 12:41:04.419  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=hint
-12-14 12:41:04.419  2630  2630 E MortiseSpace: STATE event=hint(key_x0,+X) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=34
-12-14 12:41:06.533  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:41:06.533  2630  2630 E MortiseSpace: STATE event=attemptPull(key_x0,+X) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=1 blocked=none tol=0.15 w=34
-12-14 12:41:08.624  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:41:08.624  2630  2630 E MortiseSpace: STATE event=attemptPull(pillar_y0,+Y) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=2 blocked=none tol=0.15 w=34
-12-14 12:41:10.704  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=reset
-12-14 12:41:10.704  2630  2630 E MortiseSpace: STATE event=resetAssemblyView joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=34
-12-14 12:41:13.789  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=joint
-12-14 12:41:13.794  2630  2630 E MortiseSpace: STATE event=selectJoint(wedged_scarf) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=34
-12-14 12:41:15.865  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=params
-12-14 12:41:15.868  2630  2630 E MortiseSpace: STATE event=updateParams joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:41:17.956  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=tab
-12-14 12:41:17.956  2630  2630 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:41:18.033  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:41:18.034  2630  2630 E MortiseSpace: STATE event=debug_explode joint=wedged_scarf parts=3 tris=1232 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:41:18.100  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=angle
-12-14 12:41:18.100  2630  2630 E MortiseSpace: STATE event=debug_angle joint=wedged_scarf parts=3 tris=1232 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:41:21.184  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:41:21.184  2630  2630 E MortiseSpace: STATE event=toggleXray joint=wedged_scarf parts=3 tris=1232 explode=0.68 xray=true ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:41:24.262  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:41:24.263  2630  2630 E MortiseSpace: STATE event=toggleXray joint=wedged_scarf parts=3 tris=1232 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:41:24.377  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:41:24.377  2630  2630 E MortiseSpace: STATE event=debug_explode joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:41:26.446  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=mode
-12-14 12:41:26.446  2630  2630 E MortiseSpace: STATE event=setInteractionMode(DIRECT_PULL) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:41:26.510  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=ruler
-12-14 12:41:26.510  2630  2630 E MortiseSpace: STATE event=toggleRuler joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:41:26.597  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=pull
-12-14 12:41:26.598  2630  2630 E MortiseSpace: STATE event=attemptPull(left_beam,-X) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=left_beam tol=0.20 w=38
-12-14 12:41:28.695  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=hint
-12-14 12:41:28.695  2630  2630 E MortiseSpace: STATE event=hint(brass_wedge,+Z) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:41:30.784  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:41:30.784  2630  2630 E MortiseSpace: STATE event=attemptPull(brass_wedge,+Z) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=1 blocked=none tol=0.20 w=38
-12-14 12:41:32.858  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:41:32.858  2630  2630 E MortiseSpace: STATE event=attemptPull(left_beam,-X) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY_COMPLETE removed=2 blocked=none tol=0.20 w=38
-12-14 12:41:34.920  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=start_reassembly
-12-14 12:41:34.920  2630  2630 E MortiseSpace: STATE event=startReassembly joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=REASSEMBLY removed=2 blocked=none tol=0.20 w=38
-12-14 12:41:35.487  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:41:35.488  2630  2630 E MortiseSpace: STATE event=attemptReassemble(left_beam,+X) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=REASSEMBLY removed=1 blocked=none tol=0.20 w=38
-12-14 12:41:36.567  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:41:36.568  2630  2630 E MortiseSpace: STATE event=attemptReassemble(brass_wedge,-Z) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=MASTER_COMPLETE removed=0 blocked=none tol=0.20 w=38
-12-14 12:41:37.643  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=reset
-12-14 12:41:37.644  2630  2630 E MortiseSpace: STATE event=resetAssemblyView joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:41:40.877  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=joint
-12-14 12:41:40.881  2630  2630 E MortiseSpace: STATE event=selectJoint(song_dougong) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:41:42.944  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=params
-12-14 12:41:42.947  2630  2630 E MortiseSpace: STATE event=updateParams joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:41:45.039  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=tab
-12-14 12:41:45.040  2630  2630 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:41:45.107  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:41:45.108  2630  2630 E MortiseSpace: STATE event=debug_explode joint=song_dougong parts=5 tris=860 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:41:45.172  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=angle
-12-14 12:41:45.172  2630  2630 E MortiseSpace: STATE event=debug_angle joint=song_dougong parts=5 tris=860 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:41:48.253  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:41:48.253  2630  2630 E MortiseSpace: STATE event=toggleXray joint=song_dougong parts=5 tris=860 explode=0.68 xray=true ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:41:51.323  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:41:51.323  2630  2630 E MortiseSpace: STATE event=toggleXray joint=song_dougong parts=5 tris=860 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:41:51.412  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:41:51.412  2630  2630 E MortiseSpace: STATE event=debug_explode joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:41:53.482  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=mode
-12-14 12:41:53.483  2630  2630 E MortiseSpace: STATE event=setInteractionMode(DIRECT_PULL) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:41:53.544  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=ruler
-12-14 12:41:53.544  2630  2630 E MortiseSpace: STATE event=toggleRuler joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:41:53.632  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=pull
-12-14 12:41:53.632  2630  2630 E MortiseSpace: STATE event=attemptPull(nidaogong,+Y) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=nidaogong tol=0.20 w=36
-12-14 12:41:55.701  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=hint
-12-14 12:41:55.701  2630  2630 E MortiseSpace: STATE event=hint(zuodou,-Y) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:41:57.770  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:41:57.770  2630  2630 E MortiseSpace: STATE event=attemptPull(zuodou,-Y) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=1 blocked=none tol=0.20 w=36
-12-14 12:41:59.830  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:41:59.830  2630  2630 E MortiseSpace: STATE event=attemptPull(nidaogong,-Y) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=2 blocked=none tol=0.20 w=36
-12-14 12:42:01.891  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=reset
-12-14 12:42:01.892  2630  2630 E MortiseSpace: STATE event=resetAssemblyView joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:42:04.964  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=joint
-12-14 12:42:04.965  2630  2630 E MortiseSpace: STATE event=selectJoint(cross_half_lap) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:42:07.056  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=params
-12-14 12:42:07.056  2630  2630 E MortiseSpace: STATE event=updateParams joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=40
-12-14 12:42:09.129  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=tab
-12-14 12:42:09.129  2630  2630 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=40
-12-14 12:42:09.192  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:42:09.192  2630  2630 E MortiseSpace: STATE event=debug_explode joint=cross_half_lap parts=2 tris=88 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=40
-12-14 12:42:09.261  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=angle
-12-14 12:42:09.261  2630  2630 E MortiseSpace: STATE event=debug_angle joint=cross_half_lap parts=2 tris=88 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=40
-12-14 12:42:12.326  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:42:12.327  2630  2630 E MortiseSpace: STATE event=toggleXray joint=cross_half_lap parts=2 tris=88 explode=0.68 xray=true ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=40
-12-14 12:42:15.402  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:42:15.402  2630  2630 E MortiseSpace: STATE event=toggleXray joint=cross_half_lap parts=2 tris=88 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=40
-12-14 12:42:15.492  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:42:15.492  2630  2630 E MortiseSpace: STATE event=debug_explode joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=40
-12-14 12:42:17.569  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=mode
-12-14 12:42:17.569  2630  2630 E MortiseSpace: STATE event=setInteractionMode(DIRECT_PULL) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=40
-12-14 12:42:17.653  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=ruler
-12-14 12:42:17.653  2630  2630 E MortiseSpace: STATE event=toggleRuler joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=40
-12-14 12:42:17.745  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=pull
-12-14 12:42:17.745  2630  2630 E MortiseSpace: STATE event=attemptPull(upper_beam,+X) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=upper_beam tol=0.00 w=40
-12-14 12:42:19.851  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=hint
-12-14 12:42:19.851  2630  2630 E MortiseSpace: STATE event=hint(lower_beam,-Y) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=40
-12-14 12:42:21.965  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:42:21.965  2630  2630 E MortiseSpace: STATE event=attemptPull(lower_beam,-Y) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY_COMPLETE removed=1 blocked=none tol=0.00 w=40
-12-14 12:42:24.135  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=start_reassembly
-12-14 12:42:24.135  2630  2630 E MortiseSpace: STATE event=startReassembly joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=REASSEMBLY removed=1 blocked=none tol=0.00 w=40
-12-14 12:42:24.717  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:42:24.718  2630  2630 E MortiseSpace: STATE event=attemptReassemble(lower_beam,+Y) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=MASTER_COMPLETE removed=0 blocked=none tol=0.00 w=40
-12-14 12:42:25.794  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=reset
-12-14 12:42:25.796  2630  2630 E MortiseSpace: STATE event=resetAssemblyView joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=40
-12-14 12:42:28.888  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=joint
-12-14 12:42:28.889  2630  2630 E MortiseSpace: STATE event=selectJoint(straight_tenon) joint=straight_tenon parts=2 tris=160 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=40
-12-14 12:42:30.980  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=params
-12-14 12:42:30.980  2630  2630 E MortiseSpace: STATE event=updateParams joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=34
-12-14 12:42:33.071  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=tab
-12-14 12:42:33.071  2630  2630 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=34
-12-14 12:42:33.160  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:42:33.160  2630  2630 E MortiseSpace: STATE event=debug_explode joint=straight_tenon parts=2 tris=132 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=34
-12-14 12:42:33.308  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=angle
-12-14 12:42:33.309  2630  2630 E MortiseSpace: STATE event=debug_angle joint=straight_tenon parts=2 tris=132 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=34
-12-14 12:42:36.399  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:42:36.399  2630  2630 E MortiseSpace: STATE event=toggleXray joint=straight_tenon parts=2 tris=132 explode=0.68 xray=true ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=34
-12-14 12:42:39.479  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:42:39.479  2630  2630 E MortiseSpace: STATE event=toggleXray joint=straight_tenon parts=2 tris=132 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=34
-12-14 12:42:39.594  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:42:39.594  2630  2630 E MortiseSpace: STATE event=debug_explode joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=34
-12-14 12:42:41.714  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=mode
-12-14 12:42:41.714  2630  2630 E MortiseSpace: STATE event=setInteractionMode(DIRECT_PULL) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=34
-12-14 12:42:41.814  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=ruler
-12-14 12:42:41.814  2630  2630 E MortiseSpace: STATE event=toggleRuler joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=34
-12-14 12:42:41.914  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=pull
-12-14 12:42:41.915  2630  2630 E MortiseSpace: STATE event=attemptPull(rail,-X) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=rail tol=0.50 w=34
-12-14 12:42:44.013  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=hint
-12-14 12:42:44.014  2630  2630 E MortiseSpace: STATE event=hint(post,-X) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=34
-12-14 12:42:46.098  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:42:46.099  2630  2630 E MortiseSpace: STATE event=attemptPull(post,-X) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY_COMPLETE removed=1 blocked=none tol=0.50 w=34
-12-14 12:42:48.173  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=start_reassembly
-12-14 12:42:48.173  2630  2630 E MortiseSpace: STATE event=startReassembly joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=REASSEMBLY removed=1 blocked=none tol=0.50 w=34
-12-14 12:42:48.751  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:42:48.751  2630  2630 E MortiseSpace: STATE event=attemptReassemble(post,+X) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=MASTER_COMPLETE removed=0 blocked=none tol=0.50 w=34
-12-14 12:42:49.817  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=reset
-12-14 12:42:49.817  2630  2630 E MortiseSpace: STATE event=resetAssemblyView joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=34
-12-14 12:42:53.073  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=joint
-12-14 12:42:53.076  2630  2630 E MortiseSpace: STATE event=selectJoint(zongjiao_corner) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=34
-12-14 12:42:55.157  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=params
-12-14 12:42:55.160  2630  2630 E MortiseSpace: STATE event=updateParams joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:42:57.231  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=tab
-12-14 12:42:57.231  2630  2630 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:42:57.305  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:42:57.305  2630  2630 E MortiseSpace: STATE event=debug_explode joint=zongjiao_corner parts=3 tris=852 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:42:57.363  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=angle
-12-14 12:42:57.363  2630  2630 E MortiseSpace: STATE event=debug_angle joint=zongjiao_corner parts=3 tris=852 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:43:00.443  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:43:00.443  2630  2630 E MortiseSpace: STATE event=toggleXray joint=zongjiao_corner parts=3 tris=852 explode=0.68 xray=true ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:43:03.540  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:43:03.541  2630  2630 E MortiseSpace: STATE event=toggleXray joint=zongjiao_corner parts=3 tris=852 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:43:03.658  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:43:03.658  2630  2630 E MortiseSpace: STATE event=debug_explode joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:43:05.735  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=mode
-12-14 12:43:05.736  2630  2630 E MortiseSpace: STATE event=setInteractionMode(DIRECT_PULL) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:43:05.815  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=ruler
-12-14 12:43:05.815  2630  2630 E MortiseSpace: STATE event=toggleRuler joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:43:05.889  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=pull
-12-14 12:43:05.889  2630  2630 E MortiseSpace: STATE event=attemptPull(rail_x,+X) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=rail_x tol=0.20 w=34
-12-14 12:43:07.966  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=hint
-12-14 12:43:07.967  2630  2630 E MortiseSpace: STATE event=hint(rail_z,+Z) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:43:10.055  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:43:10.056  2630  2630 E MortiseSpace: STATE event=attemptPull(rail_z,+Z) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=1 blocked=none tol=0.20 w=34
-12-14 12:43:12.133  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:43:12.133  2630  2630 E MortiseSpace: STATE event=attemptPull(leg_y,-X) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY_COMPLETE removed=2 blocked=none tol=0.20 w=34
-12-14 12:43:14.203  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=start_reassembly
-12-14 12:43:14.203  2630  2630 E MortiseSpace: STATE event=startReassembly joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=REASSEMBLY removed=2 blocked=none tol=0.20 w=34
-12-14 12:43:14.769  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:43:14.770  2630  2630 E MortiseSpace: STATE event=attemptReassemble(leg_y,+X) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=REASSEMBLY removed=1 blocked=none tol=0.20 w=34
-12-14 12:43:15.826  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:43:15.827  2630  2630 E MortiseSpace: STATE event=attemptReassemble(rail_z,-Z) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=MASTER_COMPLETE removed=0 blocked=none tol=0.20 w=34
-12-14 12:43:16.891  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=import_preset
-12-14 12:43:16.893  2630  2630 E MortiseSpace: IMPORT_BLUEPRINT ok=true source=预设 joint=zongjiao_corner w=42.0 r=0.9 a=14.0 t=0.05
-12-14 12:43:17.947  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=reset
-12-14 12:43:17.948  2630  2630 E MortiseSpace: STATE event=resetAssemblyView joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.05 w=42
-12-14 12:43:21.009  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=joint
-12-14 12:43:21.010  2630  2630 E MortiseSpace: STATE event=selectJoint(dovetail) joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.05 w=42
-12-14 12:43:23.087  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=params
-12-14 12:43:23.089  2630  2630 E MortiseSpace: STATE event=updateParams joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:43:25.181  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=tab
-12-14 12:43:25.181  2630  2630 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:43:25.247  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:43:25.247  2630  2630 E MortiseSpace: STATE event=debug_explode joint=dovetail parts=2 tris=128 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:43:25.316  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=angle
-12-14 12:43:25.316  2630  2630 E MortiseSpace: STATE event=debug_angle joint=dovetail parts=2 tris=128 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:43:28.373  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:43:28.373  2630  2630 E MortiseSpace: STATE event=toggleXray joint=dovetail parts=2 tris=128 explode=0.68 xray=true ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:43:31.461  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:43:31.461  2630  2630 E MortiseSpace: STATE event=toggleXray joint=dovetail parts=2 tris=128 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:43:31.552  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:43:31.552  2630  2630 E MortiseSpace: STATE event=debug_explode joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:43:33.637  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=mode
-12-14 12:43:33.637  2630  2630 E MortiseSpace: STATE event=setInteractionMode(DIRECT_PULL) joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:43:33.698  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=ruler
-12-14 12:43:33.698  2630  2630 E MortiseSpace: STATE event=toggleRuler joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:43:33.769  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=pull
-12-14 12:43:33.769  2630  2630 E MortiseSpace: STATE event=attemptPull(tail_board,-X) joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=tail_board tol=0.20 w=36
-12-14 12:43:35.843  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=hint
-12-14 12:43:35.845  2630  2630 E MortiseSpace: STATE event=hint(socket_board,-Z) joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:43:37.923  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:43:37.923  2630  2630 E MortiseSpace: STATE event=attemptPull(socket_board,-Z) joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY_COMPLETE removed=1 blocked=none tol=0.20 w=36
-12-14 12:43:40.052  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=start_reassembly
-12-14 12:43:40.052  2630  2630 E MortiseSpace: STATE event=startReassembly joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=REASSEMBLY removed=1 blocked=none tol=0.20 w=36
-12-14 12:43:40.610  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:43:40.611  2630  2630 E MortiseSpace: STATE event=attemptReassemble(socket_board,+Z) joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=MASTER_COMPLETE removed=0 blocked=none tol=0.20 w=36
-12-14 12:43:41.688  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=export_zip
-12-14 12:43:41.752  2630  2630 E MortiseSpace: EXPORT_ZIP file=/storage/emulated/0/Android/data/com.bykite.mortisespace/files/exports/snapshots/dovetail_w36_r115_a206_t20_20261214_124341_688.zip bytes=3040 stlCount=2 tris=128 public=Downloads/MortiseSpace/dovetail_w36_r115_a206_t20_20261214_124341_688.zip
-12-14 12:43:43.807  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=reset
-12-14 12:43:43.808  2630  2630 E MortiseSpace: STATE event=resetAssemblyView joint=dovetail parts=2 tris=128 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:43:46.889  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=joint
-12-14 12:43:46.892  2630  2630 E MortiseSpace: STATE event=selectJoint(luban_lock_6) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:43:48.952  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=params
-12-14 12:43:48.958  2630  2630 E MortiseSpace: STATE event=updateParams joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=36
-12-14 12:43:51.018  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=tab
-12-14 12:43:51.019  2630  2630 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=36
-12-14 12:43:51.094  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:43:51.094  2630  2630 E MortiseSpace: STATE event=debug_explode joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=36
-12-14 12:43:51.173  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=angle
-12-14 12:43:51.173  2630  2630 E MortiseSpace: STATE event=debug_angle joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=36
-12-14 12:43:54.245  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:43:54.245  2630  2630 E MortiseSpace: STATE event=toggleXray joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=true ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=36
-12-14 12:43:57.319  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:43:57.320  2630  2630 E MortiseSpace: STATE event=toggleXray joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=36
-12-14 12:43:57.431  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:43:57.431  2630  2630 E MortiseSpace: STATE event=debug_explode joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=36
-12-14 12:43:59.508  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=mode
-12-14 12:43:59.508  2630  2630 E MortiseSpace: STATE event=setInteractionMode(DIRECT_PULL) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=36
-12-14 12:43:59.605  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=ruler
-12-14 12:43:59.606  2630  2630 E MortiseSpace: STATE event=toggleRuler joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=36
-12-14 12:43:59.694  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=pull
-12-14 12:43:59.695  2630  2630 E MortiseSpace: STATE event=attemptPull(pillar_x1,+X) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=pillar_x1 tol=0.15 w=36
-12-14 12:44:01.778  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=hint
-12-14 12:44:01.779  2630  2630 E MortiseSpace: STATE event=hint(key_x0,+X) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=36
-12-14 12:44:03.899  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:44:03.899  2630  2630 E MortiseSpace: STATE event=attemptPull(key_x0,+X) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=1 blocked=none tol=0.15 w=36
-12-14 12:44:05.979  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:44:05.979  2630  2630 E MortiseSpace: STATE event=attemptPull(pillar_y0,+Y) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=2 blocked=none tol=0.15 w=36
-12-14 12:44:08.056  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=reset
-12-14 12:44:08.056  2630  2630 E MortiseSpace: STATE event=resetAssemblyView joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=36
-12-14 12:44:11.342  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=joint
-12-14 12:44:11.346  2630  2630 E MortiseSpace: STATE event=selectJoint(wedged_scarf) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.15 w=36
-12-14 12:44:13.430  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=params
-12-14 12:44:13.433  2630  2630 E MortiseSpace: STATE event=updateParams joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:44:15.501  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=tab
-12-14 12:44:15.502  2630  2630 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:44:15.579  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:44:15.579  2630  2630 E MortiseSpace: STATE event=debug_explode joint=wedged_scarf parts=3 tris=1232 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:44:15.642  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=angle
-12-14 12:44:15.643  2630  2630 E MortiseSpace: STATE event=debug_angle joint=wedged_scarf parts=3 tris=1232 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:44:18.726  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:44:18.726  2630  2630 E MortiseSpace: STATE event=toggleXray joint=wedged_scarf parts=3 tris=1232 explode=0.68 xray=true ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:44:21.794  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:44:21.794  2630  2630 E MortiseSpace: STATE event=toggleXray joint=wedged_scarf parts=3 tris=1232 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:44:21.892  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:44:21.892  2630  2630 E MortiseSpace: STATE event=debug_explode joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:44:23.965  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=mode
-12-14 12:44:23.965  2630  2630 E MortiseSpace: STATE event=setInteractionMode(DIRECT_PULL) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:44:24.020  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=ruler
-12-14 12:44:24.020  2630  2630 E MortiseSpace: STATE event=toggleRuler joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:44:24.091  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=pull
-12-14 12:44:24.091  2630  2630 E MortiseSpace: STATE event=attemptPull(left_beam,-X) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=left_beam tol=0.20 w=34
-12-14 12:44:27.843  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=hint
-12-14 12:44:27.844  2630  2630 E MortiseSpace: STATE event=hint(brass_wedge,+Z) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:44:30.216  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:44:30.216  2630  2630 E MortiseSpace: STATE event=attemptPull(brass_wedge,+Z) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=1 blocked=none tol=0.20 w=34
-12-14 12:44:32.380  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:44:32.381  2630  2630 E MortiseSpace: STATE event=attemptPull(left_beam,-X) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY_COMPLETE removed=2 blocked=none tol=0.20 w=34
-12-14 12:44:34.507  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=start_reassembly
-12-14 12:44:34.507  2630  2630 E MortiseSpace: STATE event=startReassembly joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=REASSEMBLY removed=2 blocked=none tol=0.20 w=34
-12-14 12:44:35.120  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:44:35.120  2630  2630 E MortiseSpace: STATE event=attemptReassemble(left_beam,+X) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=REASSEMBLY removed=1 blocked=none tol=0.20 w=34
-12-14 12:44:36.224  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:44:36.224  2630  2630 E MortiseSpace: STATE event=attemptReassemble(brass_wedge,-Z) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=MASTER_COMPLETE removed=0 blocked=none tol=0.20 w=34
-12-14 12:44:37.291  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=reset
-12-14 12:44:37.292  2630  2630 E MortiseSpace: STATE event=resetAssemblyView joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:44:40.377  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=joint
-12-14 12:44:40.381  2630  2630 E MortiseSpace: STATE event=selectJoint(song_dougong) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=34
-12-14 12:44:42.465  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=params
-12-14 12:44:42.468  2630  2630 E MortiseSpace: STATE event=updateParams joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:44:44.533  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=tab
-12-14 12:44:44.533  2630  2630 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:44:44.603  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:44:44.603  2630  2630 E MortiseSpace: STATE event=debug_explode joint=song_dougong parts=5 tris=860 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:44:44.669  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=angle
-12-14 12:44:44.670  2630  2630 E MortiseSpace: STATE event=debug_angle joint=song_dougong parts=5 tris=860 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:44:47.758  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:44:47.758  2630  2630 E MortiseSpace: STATE event=toggleXray joint=song_dougong parts=5 tris=860 explode=0.68 xray=true ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:44:50.857  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:44:50.857  2630  2630 E MortiseSpace: STATE event=toggleXray joint=song_dougong parts=5 tris=860 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:44:50.965  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:44:50.965  2630  2630 E MortiseSpace: STATE event=debug_explode joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:44:53.038  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=mode
-12-14 12:44:53.038  2630  2630 E MortiseSpace: STATE event=setInteractionMode(DIRECT_PULL) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:44:53.106  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=ruler
-12-14 12:44:53.107  2630  2630 E MortiseSpace: STATE event=toggleRuler joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:44:53.180  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=pull
-12-14 12:44:53.180  2630  2630 E MortiseSpace: STATE event=attemptPull(nidaogong,+Y) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=nidaogong tol=0.20 w=38
-12-14 12:44:55.247  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=hint
-12-14 12:44:55.247  2630  2630 E MortiseSpace: STATE event=hint(zuodou,-Y) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:44:57.366  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:44:57.366  2630  2630 E MortiseSpace: STATE event=attemptPull(zuodou,-Y) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=1 blocked=none tol=0.20 w=38
-12-14 12:44:59.422  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:44:59.423  2630  2630 E MortiseSpace: STATE event=attemptPull(nidaogong,-Y) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=2 blocked=none tol=0.20 w=38
-12-14 12:45:01.506  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=reset
-12-14 12:45:01.507  2630  2630 E MortiseSpace: STATE event=resetAssemblyView joint=song_dougong parts=5 tris=860 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:45:04.585  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=joint
-12-14 12:45:04.585  2630  2630 E MortiseSpace: STATE event=selectJoint(cross_half_lap) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=38
-12-14 12:45:06.669  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=params
-12-14 12:45:06.670  2630  2630 E MortiseSpace: STATE event=updateParams joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=42
-12-14 12:45:08.751  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=tab
-12-14 12:45:08.751  2630  2630 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=42
-12-14 12:45:08.815  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:45:08.817  2630  2630 E MortiseSpace: STATE event=debug_explode joint=cross_half_lap parts=2 tris=88 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=42
-12-14 12:45:08.895  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=angle
-12-14 12:45:08.896  2630  2630 E MortiseSpace: STATE event=debug_angle joint=cross_half_lap parts=2 tris=88 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=42
-12-14 12:45:11.957  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:45:11.957  2630  2630 E MortiseSpace: STATE event=toggleXray joint=cross_half_lap parts=2 tris=88 explode=0.68 xray=true ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=42
-12-14 12:45:15.066  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:45:15.066  2630  2630 E MortiseSpace: STATE event=toggleXray joint=cross_half_lap parts=2 tris=88 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=42
-12-14 12:45:15.169  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:45:15.169  2630  2630 E MortiseSpace: STATE event=debug_explode joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=42
-12-14 12:45:17.238  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=mode
-12-14 12:45:17.238  2630  2630 E MortiseSpace: STATE event=setInteractionMode(DIRECT_PULL) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=42
-12-14 12:45:17.304  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=ruler
-12-14 12:45:17.305  2630  2630 E MortiseSpace: STATE event=toggleRuler joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=42
-12-14 12:45:17.404  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=pull
-12-14 12:45:17.405  2630  2630 E MortiseSpace: STATE event=attemptPull(upper_beam,+X) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=upper_beam tol=0.00 w=42
-12-14 12:45:19.511  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=hint
-12-14 12:45:19.511  2630  2630 E MortiseSpace: STATE event=hint(lower_beam,-Y) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=42
-12-14 12:45:21.662  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:45:21.662  2630  2630 E MortiseSpace: STATE event=attemptPull(lower_beam,-Y) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY_COMPLETE removed=1 blocked=none tol=0.00 w=42
-12-14 12:45:23.738  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=start_reassembly
-12-14 12:45:23.740  2630  2630 E MortiseSpace: STATE event=startReassembly joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=REASSEMBLY removed=1 blocked=none tol=0.00 w=42
-12-14 12:45:24.331  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:45:24.331  2630  2630 E MortiseSpace: STATE event=attemptReassemble(lower_beam,+Y) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=MASTER_COMPLETE removed=0 blocked=none tol=0.00 w=42
-12-14 12:45:25.471  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=reset
-12-14 12:45:25.471  2630  2630 E MortiseSpace: STATE event=resetAssemblyView joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=42
-12-14 12:45:28.748  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=joint
-12-14 12:45:28.748  2630  2630 E MortiseSpace: STATE event=selectJoint(straight_tenon) joint=straight_tenon parts=2 tris=160 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.00 w=42
-12-14 12:45:30.824  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=params
-12-14 12:45:30.824  2630  2630 E MortiseSpace: STATE event=updateParams joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=30
-12-14 12:45:32.901  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=tab
-12-14 12:45:32.901  2630  2630 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=30
-12-14 12:45:32.974  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:45:32.974  2630  2630 E MortiseSpace: STATE event=debug_explode joint=straight_tenon parts=2 tris=132 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=30
-12-14 12:45:33.118  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=angle
-12-14 12:45:33.119  2630  2630 E MortiseSpace: STATE event=debug_angle joint=straight_tenon parts=2 tris=132 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=30
-12-14 12:45:36.211  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:45:36.212  2630  2630 E MortiseSpace: STATE event=toggleXray joint=straight_tenon parts=2 tris=132 explode=0.68 xray=true ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=30
-12-14 12:45:39.283  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:45:39.284  2630  2630 E MortiseSpace: STATE event=toggleXray joint=straight_tenon parts=2 tris=132 explode=0.68 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=30
-12-14 12:45:39.378  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:45:39.378  2630  2630 E MortiseSpace: STATE event=debug_explode joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=30
-12-14 12:45:41.462  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=mode
-12-14 12:45:41.462  2630  2630 E MortiseSpace: STATE event=setInteractionMode(DIRECT_PULL) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=30
-12-14 12:45:41.551  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=ruler
-12-14 12:45:41.551  2630  2630 E MortiseSpace: STATE event=toggleRuler joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=30
-12-14 12:45:41.643  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=pull
-12-14 12:45:41.644  2630  2630 E MortiseSpace: STATE event=attemptPull(rail,-X) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=rail tol=0.50 w=30
-12-14 12:45:43.744  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=hint
-12-14 12:45:43.744  2630  2630 E MortiseSpace: STATE event=hint(post,-X) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=30
-12-14 12:45:45.823  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:45:45.823  2630  2630 E MortiseSpace: STATE event=attemptPull(post,-X) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY_COMPLETE removed=1 blocked=none tol=0.50 w=30
-12-14 12:45:47.914  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=start_reassembly
-12-14 12:45:47.914  2630  2630 E MortiseSpace: STATE event=startReassembly joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=REASSEMBLY removed=1 blocked=none tol=0.50 w=30
-12-14 12:45:48.469  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:45:48.473  2630  2630 E MortiseSpace: STATE event=attemptReassemble(post,+X) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=MASTER_COMPLETE removed=0 blocked=none tol=0.50 w=30
-12-14 12:45:49.549  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=reset
-12-14 12:45:49.550  2630  2630 E MortiseSpace: STATE event=resetAssemblyView joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=30
-12-14 12:45:52.644  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=joint
-12-14 12:45:52.646  2630  2630 E MortiseSpace: STATE event=selectJoint(zongjiao_corner) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.50 w=30
-12-14 12:45:54.715  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=params
-12-14 12:45:54.717  2630  2630 E MortiseSpace: STATE event=updateParams joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:45:56.791  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=tab
-12-14 12:45:56.791  2630  2630 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:45:56.868  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:45:56.868  2630  2630 E MortiseSpace: STATE event=debug_explode joint=zongjiao_corner parts=3 tris=852 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:45:56.952  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=angle
-12-14 12:45:56.953  2630  2630 E MortiseSpace: STATE event=debug_angle joint=zongjiao_corner parts=3 tris=852 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:46:00.041  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:46:00.042  2630  2630 E MortiseSpace: STATE event=toggleXray joint=zongjiao_corner parts=3 tris=852 explode=0.68 xray=true ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:46:03.110  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=xray
-12-14 12:46:03.110  2630  2630 E MortiseSpace: STATE event=toggleXray joint=zongjiao_corner parts=3 tris=852 explode=0.68 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:46:03.203  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:46:03.203  2630  2630 E MortiseSpace: STATE event=debug_explode joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:46:05.280  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=mode
-12-14 12:46:05.280  2630  2630 E MortiseSpace: STATE event=setInteractionMode(DIRECT_PULL) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:46:05.337  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=ruler
-12-14 12:46:05.338  2630  2630 E MortiseSpace: STATE event=toggleRuler joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:46:05.416  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=pull
-12-14 12:46:05.416  2630  2630 E MortiseSpace: STATE event=attemptPull(rail_x,+X) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=rail_x tol=0.20 w=36
-12-14 12:46:07.566  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=hint
-12-14 12:46:07.567  2630  2630 E MortiseSpace: STATE event=hint(rail_z,+Z) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.20 w=36
-12-14 12:46:09.666  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:46:09.667  2630  2630 E MortiseSpace: STATE event=attemptPull(rail_z,+Z) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=1 blocked=none tol=0.20 w=36
-12-14 12:46:11.735  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:46:11.735  2630  2630 E MortiseSpace: STATE event=attemptPull(leg_y,-X) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY_COMPLETE removed=2 blocked=none tol=0.20 w=36
-12-14 12:46:13.799  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=start_reassembly
-12-14 12:46:13.800  2630  2630 E MortiseSpace: STATE event=startReassembly joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=REASSEMBLY removed=2 blocked=none tol=0.20 w=36
-12-14 12:46:14.366  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:46:14.367  2630  2630 E MortiseSpace: STATE event=attemptReassemble(leg_y,+X) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=REASSEMBLY removed=1 blocked=none tol=0.20 w=36
-12-14 12:46:15.467  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=step_solve
-12-14 12:46:15.467  2630  2630 E MortiseSpace: STATE event=attemptReassemble(rail_z,-Z) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=MASTER_COMPLETE removed=0 blocked=none tol=0.20 w=36
-12-14 12:46:16.597  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=import_preset
-12-14 12:46:16.604  2630  2630 E MortiseSpace: IMPORT_BLUEPRINT ok=true source=预设 joint=zongjiao_corner w=42.0 r=0.9 a=14.0 t=0.05
-12-14 12:46:17.736  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=reset
-12-14 12:46:17.736  2630  2630 E MortiseSpace: STATE event=resetAssemblyView joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.05 w=42
-12-14 12:46:20.836  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=joint
-12-14 12:46:20.842  2630  2630 E MortiseSpace: STATE event=selectJoint(zongjiao_corner) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.05 w=42
-12-14 12:46:21.040  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=explode
-12-14 12:46:21.040  2630  2630 E MortiseSpace: STATE event=debug_explode joint=zongjiao_corner parts=3 tris=852 explode=0.52 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.05 w=42
-12-14 12:46:21.145  2630  2630 E MortiseSpace: DEBUG_CMD received cmd=angle
-12-14 12:46:21.146  2630  2630 E MortiseSpace: STATE event=debug_angle joint=zongjiao_corner parts=3 tris=852 explode=0.52 xray=false ruler=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none tol=0.05 w=42
+--------- beginning of main
+12-14 18:31:29.294 E/MortiseSpace(23329): DEBUG_CMD received cmd=joint
+12-14 18:31:29.295 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:31:29.296 E/MortiseSpace(23329): STATE event=selectJoint(straight_tenon) joint=straight_tenon parts=2 tris=160 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.09 tol=0.20 w=24
+12-14 18:31:30.055 E/MortiseSpace(23329): DEBUG_CMD received cmd=angle
+12-14 18:31:30.055 E/MortiseSpace(23329): STATE event=debug_angle joint=straight_tenon parts=2 tris=160 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.09 tol=0.20 w=24
+12-14 18:31:30.184 E/MortiseSpace(23329): DEBUG_CMD received cmd=scale
+12-14 18:31:30.785 E/MortiseSpace(23329): DEBUG_CMD received cmd=tour
+12-14 18:31:30.785 E/MortiseSpace(23329): STATE event=toggleSlice joint=straight_tenon parts=2 tris=160 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:31:30.791 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:31:30.791 E/MortiseSpace(23329): STATE event=selectJoint(zongjiao_corner) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:31:30.791 E/MortiseSpace(23329): STATE event=toggleXray joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:31:30.791 E/MortiseSpace(23329): STATE event=toggleRuler joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:31:30.791 E/MortiseSpace(23329): STATE event=setLeftTab(CHALLENGE) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:31:30.792 E/MortiseSpace(23329): WOOD_AUDIO cue=BLOCKED_THUD muted=false spatial=true
+12-14 18:31:30.792 E/MortiseSpace(23329): STATE event=attemptPull(rail_x,+X) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=rail_x scale=1.21 tol=0.20 w=24
+12-14 18:31:30.792 E/MortiseSpace(23329): STATE event=tour_step_1 joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=rail_x scale=1.21 tol=0.20 w=24
+12-14 18:31:31.468 E/MortiseSpace(23329): DEBUG_CMD received cmd=tour
+12-14 18:31:31.468 E/MortiseSpace(23329): STATE event=toggleSlice joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=rail_x scale=1.21 tol=0.20 w=24
+12-14 18:31:31.482 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:31:31.483 E/MortiseSpace(23329): STATE event=selectJoint(luban_lock_6) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:31:31.484 E/MortiseSpace(23329): STATE event=toggleXray joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=true slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:31:31.484 E/MortiseSpace(23329): STATE event=toggleRuler joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=true slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:31:31.484 E/MortiseSpace(23329): STATE event=setLeftTab(CATALOG) joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=true slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:31:31.484 E/MortiseSpace(23329): STATE event=tour_step_5 joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=true slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:31:32.144 E/MortiseSpace(23329): DEBUG_CMD received cmd=tour
+12-14 18:31:32.148 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:31:32.148 E/MortiseSpace(23329): STATE event=selectJoint(dovetail) joint=dovetail parts=2 tris=128 explode=0.00 xray=true slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:31:32.148 E/MortiseSpace(23329): STATE event=toggleXray joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:31:32.149 E/MortiseSpace(23329): STATE event=setSliceAxis(Z) joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=true:Z@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:31:32.149 E/MortiseSpace(23329): STATE event=setLeftTab(CRAFT) joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:31:32.149 E/MortiseSpace(23329): STATE event=tour_step_6 joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:31:32.755 E/MortiseSpace(23329): DEBUG_CMD received cmd=tour
+12-14 18:31:32.755 E/MortiseSpace(23329): STATE event=tour_stop joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:31:46.889 E/MortiseSpace(23329): DEBUG_CMD received cmd=joint
+12-14 18:31:46.895 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:31:46.895 E/MortiseSpace(23329): STATE event=selectJoint(zongjiao_corner) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:31:47.761 E/MortiseSpace(23329): DEBUG_CMD received cmd=angle
+12-14 18:31:47.761 E/MortiseSpace(23329): STATE event=debug_angle joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:31:48.023 E/MortiseSpace(23329): DEBUG_CMD received cmd=scale
+12-14 18:31:48.704 E/MortiseSpace(23329): DEBUG_CMD received cmd=joint
+12-14 18:31:48.709 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:31:48.709 E/MortiseSpace(23329): STATE event=selectJoint(zongjiao_corner) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:31:49.303 E/MortiseSpace(23329): DEBUG_CMD received cmd=pull
+12-14 18:31:49.306 E/MortiseSpace(23329): WOOD_AUDIO cue=BLOCKED_THUD muted=false spatial=true
+12-14 18:31:49.306 E/MortiseSpace(23329): STATE event=attemptPull(rail_x,+X) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=rail_x scale=0.85 tol=0.20 w=24
+12-14 18:31:50.218 E/MortiseSpace(23329): DEBUG_CMD received cmd=hint
+12-14 18:31:50.219 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:31:50.219 E/MortiseSpace(23329): STATE event=requestSolverHint joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:31:50.985 E/MortiseSpace(23329): DEBUG_CMD received cmd=pull
+12-14 18:31:50.985 E/MortiseSpace(23329): WOOD_AUDIO cue=BRASS_CHIME muted=false spatial=true
+12-14 18:31:50.985 E/MortiseSpace(23329): STATE event=attemptPull(rail_z,+Z) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=1 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:31:51.697 E/MortiseSpace(23329): DEBUG_CMD received cmd=pull
+12-14 18:31:51.697 E/MortiseSpace(23329): WOOD_AUDIO cue=SNAP_LOCK muted=false spatial=true
+12-14 18:31:51.697 E/MortiseSpace(23329): STATE event=attemptPull(rail_x,+X) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY_COMPLETE removed=2 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:31:51.941 E/MortiseSpace(23329): DEBUG_CMD received cmd=export_fit_pack
+12-14 18:31:52.720 E/MortiseSpace(23329): EXPORT_FIT_PACK_DONE zip=/storage/emulated/0/Android/data/com.bykite.mortisespace/files/exports/fit_packs/zongjiao_corner_fit_gauge_5step_20261214_183151.zip public=Downloads/MortiseSpace/zongjiao_corner_fit_gauge_5step_20261214_183151.zip bytes=44333
+12-14 18:31:52.742 E/MortiseSpace(23329): WOOD_AUDIO cue=BRASS_CHIME muted=false spatial=true
+12-14 18:32:08.243 E/MortiseSpace(23329): DEBUG_CMD received cmd=joint
+12-14 18:32:08.249 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:32:08.249 E/MortiseSpace(23329): STATE event=selectJoint(dovetail) joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:32:09.059 E/MortiseSpace(23329): DEBUG_CMD received cmd=angle
+12-14 18:32:09.060 E/MortiseSpace(23329): STATE event=debug_angle joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:32:09.160 E/MortiseSpace(23329): DEBUG_CMD received cmd=scale
+12-14 18:32:09.818 E/MortiseSpace(23329): DEBUG_CMD received cmd=slice
+12-14 18:32:09.819 E/MortiseSpace(23329): STATE event=setSliceAxis(Y) joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=true:Y@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:32:10.639 E/MortiseSpace(23329): DEBUG_CMD received cmd=slice_neck
+12-14 18:32:10.657 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:32:10.657 E/MortiseSpace(23329): STATE event=jumpToCriticalNeckSlice joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=true:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:32:11.412 E/MortiseSpace(23329): DEBUG_CMD received cmd=slice
+12-14 18:32:11.412 E/MortiseSpace(23329): STATE event=toggleSlice joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:32:25.535 E/MortiseSpace(23329): DEBUG_CMD received cmd=joint
+12-14 18:32:25.543 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:32:25.543 E/MortiseSpace(23329): STATE event=selectJoint(luban_lock_6) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:32:26.315 E/MortiseSpace(23329): DEBUG_CMD received cmd=angle
+12-14 18:32:26.315 E/MortiseSpace(23329): STATE event=debug_angle joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:32:26.403 E/MortiseSpace(23329): DEBUG_CMD received cmd=scale
+12-14 18:32:26.998 E/MortiseSpace(23329): DEBUG_CMD received cmd=joint
+12-14 18:32:27.010 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:32:27.010 E/MortiseSpace(23329): STATE event=selectJoint(luban_lock_6) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.09 tol=0.20 w=24
+12-14 18:32:27.554 E/MortiseSpace(23329): DEBUG_CMD received cmd=step_solve
+12-14 18:32:27.554 E/MortiseSpace(23329): WOOD_AUDIO cue=BRASS_CHIME muted=false spatial=true
+12-14 18:32:27.554 E/MortiseSpace(23329): STATE event=attemptPull(key_x0,+X) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=1 blocked=none scale=1.09 tol=0.20 w=24
+12-14 18:32:27.923 E/MortiseSpace(23329): DEBUG_CMD received cmd=step_solve
+12-14 18:32:27.924 E/MortiseSpace(23329): WOOD_AUDIO cue=SNAP_LOCK muted=false spatial=true
+12-14 18:32:27.924 E/MortiseSpace(23329): STATE event=attemptPull(pillar_y0,+Y) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=2 blocked=none scale=1.09 tol=0.20 w=24
+12-14 18:32:28.357 E/MortiseSpace(23329): DEBUG_CMD received cmd=step_solve
+12-14 18:32:28.358 E/MortiseSpace(23329): WOOD_AUDIO cue=SNAP_LOCK muted=false spatial=true
+12-14 18:32:28.358 E/MortiseSpace(23329): STATE event=attemptPull(pillar_x1,-Z) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=3 blocked=none scale=1.09 tol=0.20 w=24
+12-14 18:32:28.853 E/MortiseSpace(23329): DEBUG_CMD received cmd=step_solve
+12-14 18:32:28.853 E/MortiseSpace(23329): WOOD_AUDIO cue=SNAP_LOCK muted=false spatial=true
+12-14 18:32:28.853 E/MortiseSpace(23329): STATE event=attemptPull(pillar_z0,-X) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=4 blocked=none scale=1.09 tol=0.20 w=24
+12-14 18:32:29.286 E/MortiseSpace(23329): DEBUG_CMD received cmd=step_solve
+12-14 18:32:29.286 E/MortiseSpace(23329): WOOD_AUDIO cue=SNAP_LOCK muted=false spatial=true
+12-14 18:32:29.286 E/MortiseSpace(23329): STATE event=attemptPull(pillar_z1,+X) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY_COMPLETE removed=5 blocked=none scale=1.09 tol=0.20 w=24
+12-14 18:32:29.685 E/MortiseSpace(23329): DEBUG_CMD received cmd=start_reassembly
+12-14 18:32:29.687 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:32:29.687 E/MortiseSpace(23329): STATE event=startReassembly joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=REASSEMBLY removed=5 blocked=none scale=1.09 tol=0.20 w=24
+12-14 18:32:30.149 E/MortiseSpace(23329): DEBUG_CMD received cmd=reassemble
+12-14 18:32:30.151 E/MortiseSpace(23329): WOOD_AUDIO cue=BLOCKED_THUD muted=false spatial=true
+12-14 18:32:30.151 E/MortiseSpace(23329): STATE event=attemptReassemble(key_x0,-X) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=REASSEMBLY removed=5 blocked=key_x0 scale=1.09 tol=0.20 w=24
+12-14 18:32:31.052 E/MortiseSpace(23329): DEBUG_CMD received cmd=reset
+12-14 18:32:31.052 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:32:31.052 E/MortiseSpace(23329): STATE event=resetAssemblyView joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.00 tol=0.20 w=24
+12-14 18:32:45.154 E/MortiseSpace(23329): DEBUG_CMD received cmd=joint
+12-14 18:32:45.160 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:32:45.160 E/MortiseSpace(23329): STATE event=selectJoint(wedged_scarf) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.00 tol=0.20 w=24
+12-14 18:32:45.910 E/MortiseSpace(23329): DEBUG_CMD received cmd=angle
+12-14 18:32:45.910 E/MortiseSpace(23329): STATE event=debug_angle joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.00 tol=0.20 w=24
+12-14 18:32:45.998 E/MortiseSpace(23329): DEBUG_CMD received cmd=scale
+12-14 18:32:46.628 E/MortiseSpace(23329): DEBUG_CMD received cmd=blind_exam
+12-14 18:32:46.629 E/MortiseSpace(23329): STATE event=toggleBlindExamMode joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:32:47.167 E/MortiseSpace(23329): DEBUG_CMD received cmd=blind_exam
+12-14 18:32:47.168 E/MortiseSpace(23329): STATE event=toggleBlindExamMode joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:32:47.367 E/MortiseSpace(23329): DEBUG_CMD received cmd=explode
+12-14 18:32:47.368 E/MortiseSpace(23329): STATE event=debug_explode joint=wedged_scarf parts=3 tris=1232 explode=0.62 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:32:47.519 E/MortiseSpace(23329): DEBUG_CMD received cmd=xray
+12-14 18:32:47.520 E/MortiseSpace(23329): STATE event=toggleXray joint=wedged_scarf parts=3 tris=1232 explode=0.62 xray=true slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:32:47.730 E/MortiseSpace(23329): DEBUG_CMD received cmd=ruler
+12-14 18:32:47.731 E/MortiseSpace(23329): STATE event=toggleRuler joint=wedged_scarf parts=3 tris=1232 explode=0.62 xray=true slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:32:48.544 E/MortiseSpace(23329): DEBUG_CMD received cmd=xray
+12-14 18:32:48.545 E/MortiseSpace(23329): STATE event=toggleXray joint=wedged_scarf parts=3 tris=1232 explode=0.62 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:32:48.650 E/MortiseSpace(23329): DEBUG_CMD received cmd=explode
+12-14 18:32:48.651 E/MortiseSpace(23329): STATE event=debug_explode joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:33:02.777 E/MortiseSpace(23329): DEBUG_CMD received cmd=joint
+12-14 18:33:02.787 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:33:02.787 E/MortiseSpace(23329): STATE event=selectJoint(song_dougong) joint=song_dougong parts=5 tris=924 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:33:03.549 E/MortiseSpace(23329): DEBUG_CMD received cmd=angle
+12-14 18:33:03.549 E/MortiseSpace(23329): STATE event=debug_angle joint=song_dougong parts=5 tris=924 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:33:03.673 E/MortiseSpace(23329): DEBUG_CMD received cmd=scale
+12-14 18:33:04.251 E/MortiseSpace(23329): DEBUG_CMD received cmd=commission
+12-14 18:33:04.255 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:33:04.255 E/MortiseSpace(23329): STATE event=selectJoint(dovetail) joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:33:04.255 E/MortiseSpace(23329): STATE event=selectCommission(commission_dovetail_wall) joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:33:04.771 E/MortiseSpace(23329): DEBUG_CMD received cmd=params
+12-14 18:33:05.353 E/MortiseSpace(23329): DEBUG_CMD received cmd=import_preset
+12-14 18:33:05.364 E/MortiseSpace(23329): WOOD_AUDIO cue=SNAP_LOCK muted=false spatial=true
+12-14 18:33:05.364 E/MortiseSpace(23329): IMPORT_OK source=预设 joint=song_dougong w=24.0 tol=0.2
+12-14 18:33:19.466 E/MortiseSpace(23329): DEBUG_CMD received cmd=joint
+12-14 18:33:19.468 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:33:19.469 E/MortiseSpace(23329): STATE event=selectJoint(cross_half_lap) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:33:20.236 E/MortiseSpace(23329): DEBUG_CMD received cmd=angle
+12-14 18:33:20.237 E/MortiseSpace(23329): STATE event=debug_angle joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:33:20.386 E/MortiseSpace(23329): DEBUG_CMD received cmd=scale
+12-14 18:33:20.995 E/MortiseSpace(23329): DEBUG_CMD received cmd=tour
+12-14 18:33:20.995 E/MortiseSpace(23329): STATE event=toggleSlice joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:33:20.998 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:33:20.998 E/MortiseSpace(23329): STATE event=selectJoint(zongjiao_corner) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:33:20.998 E/MortiseSpace(23329): STATE event=toggleXray joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:33:20.998 E/MortiseSpace(23329): STATE event=toggleRuler joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:33:20.999 E/MortiseSpace(23329): STATE event=setLeftTab(CHALLENGE) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:33:20.999 E/MortiseSpace(23329): WOOD_AUDIO cue=BLOCKED_THUD muted=false spatial=true
+12-14 18:33:20.999 E/MortiseSpace(23329): STATE event=attemptPull(rail_x,+X) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=rail_x scale=0.97 tol=0.20 w=24
+12-14 18:33:20.999 E/MortiseSpace(23329): STATE event=tour_step_1 joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=rail_x scale=0.97 tol=0.20 w=24
+12-14 18:33:21.713 E/MortiseSpace(23329): DEBUG_CMD received cmd=tour
+12-14 18:33:21.713 E/MortiseSpace(23329): STATE event=toggleSlice joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=rail_x scale=0.97 tol=0.20 w=24
+12-14 18:33:21.721 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:33:21.721 E/MortiseSpace(23329): STATE event=selectJoint(luban_lock_6) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:33:21.721 E/MortiseSpace(23329): STATE event=toggleXray joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=true slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:33:21.721 E/MortiseSpace(23329): STATE event=toggleRuler joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=true slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:33:21.721 E/MortiseSpace(23329): STATE event=setLeftTab(CATALOG) joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=true slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:33:21.721 E/MortiseSpace(23329): STATE event=tour_step_5 joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=true slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:33:22.415 E/MortiseSpace(23329): DEBUG_CMD received cmd=tour
+12-14 18:33:22.423 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:33:22.423 E/MortiseSpace(23329): STATE event=selectJoint(dovetail) joint=dovetail parts=2 tris=128 explode=0.00 xray=true slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:33:22.424 E/MortiseSpace(23329): STATE event=toggleXray joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=false:Y@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:33:22.424 E/MortiseSpace(23329): STATE event=setSliceAxis(Z) joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=true:Z@0.31 ruler=true blind=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:33:22.425 E/MortiseSpace(23329): STATE event=setLeftTab(CRAFT) joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:33:22.425 E/MortiseSpace(23329): STATE event=tour_step_6 joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:33:23.048 E/MortiseSpace(23329): DEBUG_CMD received cmd=tour
+12-14 18:33:23.050 E/MortiseSpace(23329): STATE event=tour_stop joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:33:37.477 E/MortiseSpace(23329): DEBUG_CMD received cmd=joint
+12-14 18:33:37.481 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:33:37.481 E/MortiseSpace(23329): STATE event=selectJoint(straight_tenon) joint=straight_tenon parts=2 tris=160 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:33:38.338 E/MortiseSpace(23329): DEBUG_CMD received cmd=angle
+12-14 18:33:38.339 E/MortiseSpace(23329): STATE event=debug_angle joint=straight_tenon parts=2 tris=160 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:33:38.483 E/MortiseSpace(23329): DEBUG_CMD received cmd=scale
+12-14 18:33:39.080 E/MortiseSpace(23329): DEBUG_CMD received cmd=joint
+12-14 18:33:39.085 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:33:39.085 E/MortiseSpace(23329): STATE event=selectJoint(zongjiao_corner) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.09 tol=0.20 w=24
+12-14 18:33:39.597 E/MortiseSpace(23329): DEBUG_CMD received cmd=pull
+12-14 18:33:39.599 E/MortiseSpace(23329): WOOD_AUDIO cue=BLOCKED_THUD muted=false spatial=true
+12-14 18:33:39.599 E/MortiseSpace(23329): STATE event=attemptPull(rail_x,+X) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=rail_x scale=1.09 tol=0.20 w=24
+12-14 18:33:40.477 E/MortiseSpace(23329): DEBUG_CMD received cmd=hint
+12-14 18:33:40.478 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:33:40.478 E/MortiseSpace(23329): STATE event=requestSolverHint joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.09 tol=0.20 w=24
+12-14 18:33:41.098 E/MortiseSpace(23329): DEBUG_CMD received cmd=pull
+12-14 18:33:41.098 E/MortiseSpace(23329): WOOD_AUDIO cue=BRASS_CHIME muted=false spatial=true
+12-14 18:33:41.098 E/MortiseSpace(23329): STATE event=attemptPull(rail_z,+Z) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=1 blocked=none scale=1.09 tol=0.20 w=24
+12-14 18:33:41.706 E/MortiseSpace(23329): DEBUG_CMD received cmd=pull
+12-14 18:33:41.706 E/MortiseSpace(23329): WOOD_AUDIO cue=SNAP_LOCK muted=false spatial=true
+12-14 18:33:41.706 E/MortiseSpace(23329): STATE event=attemptPull(rail_x,+X) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY_COMPLETE removed=2 blocked=none scale=1.09 tol=0.20 w=24
+12-14 18:33:55.857 E/MortiseSpace(23329): DEBUG_CMD received cmd=joint
+12-14 18:33:55.862 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:33:55.862 E/MortiseSpace(23329): STATE event=selectJoint(zongjiao_corner) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.09 tol=0.20 w=24
+12-14 18:33:56.732 E/MortiseSpace(23329): DEBUG_CMD received cmd=angle
+12-14 18:33:56.732 E/MortiseSpace(23329): STATE event=debug_angle joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.09 tol=0.20 w=24
+12-14 18:33:56.886 E/MortiseSpace(23329): DEBUG_CMD received cmd=scale
+12-14 18:33:57.539 E/MortiseSpace(23329): DEBUG_CMD received cmd=slice
+12-14 18:33:57.540 E/MortiseSpace(23329): STATE event=setSliceAxis(Y) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Y@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:33:58.284 E/MortiseSpace(23329): DEBUG_CMD received cmd=slice_neck
+12-14 18:33:58.306 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:33:58.307 E/MortiseSpace(23329): STATE event=jumpToCriticalNeckSlice joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:33:59.055 E/MortiseSpace(23329): DEBUG_CMD received cmd=slice
+12-14 18:33:59.055 E/MortiseSpace(23329): STATE event=toggleSlice joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:33:59.330 E/MortiseSpace(23329): DEBUG_CMD received cmd=export_zip
+12-14 18:33:59.603 E/MortiseSpace(23329): EXPORT_DONE format=ZIP stem=zongjiao_corner_w24_r85_a140_t20_20261214_183359 parts=3 tris=852 zip=/storage/emulated/0/Android/data/com.bykite.mortisespace/files/exports/zongjiao_corner_w24_r85_a140_t20_20261214_183359/zongjiao_corner_w24_r85_a140_t20_20261214_183359.zip public=Downloads/MortiseSpace/zongjiao_corner_w24_r85_a140_t20_20261214_183359.zip bytes=10072
+12-14 18:33:59.608 E/MortiseSpace(23329): WOOD_AUDIO cue=SNAP_LOCK muted=false spatial=true
+12-14 18:34:15.281 E/MortiseSpace(23329): DEBUG_CMD received cmd=joint
+12-14 18:34:15.287 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:34:15.287 E/MortiseSpace(23329): STATE event=selectJoint(dovetail) joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:34:16.038 E/MortiseSpace(23329): DEBUG_CMD received cmd=angle
+12-14 18:34:16.039 E/MortiseSpace(23329): STATE event=debug_angle joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:34:16.184 E/MortiseSpace(23329): DEBUG_CMD received cmd=scale
+12-14 18:34:16.878 E/MortiseSpace(23329): DEBUG_CMD received cmd=joint
+12-14 18:34:16.887 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:34:16.888 E/MortiseSpace(23329): STATE event=selectJoint(luban_lock_6) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:34:17.384 E/MortiseSpace(23329): DEBUG_CMD received cmd=step_solve
+12-14 18:34:17.384 E/MortiseSpace(23329): WOOD_AUDIO cue=BRASS_CHIME muted=false spatial=true
+12-14 18:34:17.384 E/MortiseSpace(23329): STATE event=attemptPull(key_x0,+X) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=1 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:34:17.724 E/MortiseSpace(23329): DEBUG_CMD received cmd=step_solve
+12-14 18:34:17.724 E/MortiseSpace(23329): WOOD_AUDIO cue=SNAP_LOCK muted=false spatial=true
+12-14 18:34:17.724 E/MortiseSpace(23329): STATE event=attemptPull(pillar_y0,+Y) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=2 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:34:18.131 E/MortiseSpace(23329): DEBUG_CMD received cmd=step_solve
+12-14 18:34:18.132 E/MortiseSpace(23329): WOOD_AUDIO cue=SNAP_LOCK muted=false spatial=true
+12-14 18:34:18.132 E/MortiseSpace(23329): STATE event=attemptPull(pillar_x1,-Z) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=3 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:34:18.560 E/MortiseSpace(23329): DEBUG_CMD received cmd=step_solve
+12-14 18:34:18.560 E/MortiseSpace(23329): WOOD_AUDIO cue=SNAP_LOCK muted=false spatial=true
+12-14 18:34:18.560 E/MortiseSpace(23329): STATE event=attemptPull(pillar_z0,-X) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=4 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:34:18.968 E/MortiseSpace(23329): DEBUG_CMD received cmd=step_solve
+12-14 18:34:18.969 E/MortiseSpace(23329): WOOD_AUDIO cue=SNAP_LOCK muted=false spatial=true
+12-14 18:34:18.969 E/MortiseSpace(23329): STATE event=attemptPull(pillar_z1,+X) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY_COMPLETE removed=5 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:34:19.344 E/MortiseSpace(23329): DEBUG_CMD received cmd=start_reassembly
+12-14 18:34:19.345 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:34:19.345 E/MortiseSpace(23329): STATE event=startReassembly joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=REASSEMBLY removed=5 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:34:19.831 E/MortiseSpace(23329): DEBUG_CMD received cmd=reassemble
+12-14 18:34:19.834 E/MortiseSpace(23329): WOOD_AUDIO cue=BLOCKED_THUD muted=false spatial=true
+12-14 18:34:19.834 E/MortiseSpace(23329): STATE event=attemptReassemble(key_x0,-X) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=REASSEMBLY removed=5 blocked=key_x0 scale=0.85 tol=0.20 w=24
+12-14 18:34:20.696 E/MortiseSpace(23329): DEBUG_CMD received cmd=reset
+12-14 18:34:20.696 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:34:20.696 E/MortiseSpace(23329): STATE event=resetAssemblyView joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.00 tol=0.20 w=24
+12-14 18:34:34.825 E/MortiseSpace(23329): DEBUG_CMD received cmd=joint
+12-14 18:34:34.834 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:34:34.834 E/MortiseSpace(23329): STATE event=selectJoint(luban_lock_6) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.00 tol=0.20 w=24
+12-14 18:34:35.589 E/MortiseSpace(23329): DEBUG_CMD received cmd=angle
+12-14 18:34:35.589 E/MortiseSpace(23329): STATE event=debug_angle joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.00 tol=0.20 w=24
+12-14 18:34:35.714 E/MortiseSpace(23329): DEBUG_CMD received cmd=scale
+12-14 18:34:36.310 E/MortiseSpace(23329): DEBUG_CMD received cmd=blind_exam
+12-14 18:34:36.310 E/MortiseSpace(23329): STATE event=toggleBlindExamMode joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=true mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:34:36.817 E/MortiseSpace(23329): DEBUG_CMD received cmd=blind_exam
+12-14 18:34:36.817 E/MortiseSpace(23329): STATE event=toggleBlindExamMode joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:34:36.931 E/MortiseSpace(23329): DEBUG_CMD received cmd=explode
+12-14 18:34:36.932 E/MortiseSpace(23329): STATE event=debug_explode joint=luban_lock_6 parts=6 tris=1496 explode=0.62 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:34:37.096 E/MortiseSpace(23329): DEBUG_CMD received cmd=xray
+12-14 18:34:37.096 E/MortiseSpace(23329): STATE event=toggleXray joint=luban_lock_6 parts=6 tris=1496 explode=0.62 xray=true slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:34:37.269 E/MortiseSpace(23329): DEBUG_CMD received cmd=ruler
+12-14 18:34:37.269 E/MortiseSpace(23329): STATE event=toggleRuler joint=luban_lock_6 parts=6 tris=1496 explode=0.62 xray=true slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:34:38.083 E/MortiseSpace(23329): DEBUG_CMD received cmd=xray
+12-14 18:34:38.083 E/MortiseSpace(23329): STATE event=toggleXray joint=luban_lock_6 parts=6 tris=1496 explode=0.62 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:34:38.171 E/MortiseSpace(23329): DEBUG_CMD received cmd=explode
+12-14 18:34:38.171 E/MortiseSpace(23329): STATE event=debug_explode joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:34:52.503 E/MortiseSpace(23329): DEBUG_CMD received cmd=joint
+12-14 18:34:52.511 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:34:52.512 E/MortiseSpace(23329): STATE event=selectJoint(wedged_scarf) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:34:53.256 E/MortiseSpace(23329): DEBUG_CMD received cmd=angle
+12-14 18:34:53.257 E/MortiseSpace(23329): STATE event=debug_angle joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.97 tol=0.20 w=24
+12-14 18:34:53.364 E/MortiseSpace(23329): DEBUG_CMD received cmd=scale
+12-14 18:34:53.970 E/MortiseSpace(23329): DEBUG_CMD received cmd=commission
+12-14 18:34:53.976 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:34:53.976 E/MortiseSpace(23329): STATE event=selectJoint(dovetail) joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.09 tol=0.20 w=24
+12-14 18:34:53.976 E/MortiseSpace(23329): STATE event=selectCommission(commission_dovetail_wall) joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.09 tol=0.20 w=24
+12-14 18:34:54.482 E/MortiseSpace(23329): DEBUG_CMD received cmd=params
+12-14 18:34:55.106 E/MortiseSpace(23329): DEBUG_CMD received cmd=import_preset
+12-14 18:34:55.125 E/MortiseSpace(23329): WOOD_AUDIO cue=SNAP_LOCK muted=false spatial=true
+12-14 18:34:55.125 E/MortiseSpace(23329): IMPORT_OK source=预设 joint=song_dougong w=24.0 tol=0.2
+12-14 18:35:09.212 E/MortiseSpace(23329): DEBUG_CMD received cmd=joint
+12-14 18:35:09.228 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:35:09.228 E/MortiseSpace(23329): STATE event=selectJoint(song_dougong) joint=song_dougong parts=5 tris=924 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.09 tol=0.20 w=24
+12-14 18:35:09.981 E/MortiseSpace(23329): DEBUG_CMD received cmd=angle
+12-14 18:35:09.982 E/MortiseSpace(23329): STATE event=debug_angle joint=song_dougong parts=5 tris=924 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.09 tol=0.20 w=24
+12-14 18:35:10.162 E/MortiseSpace(23329): DEBUG_CMD received cmd=scale
+12-14 18:35:10.789 E/MortiseSpace(23329): DEBUG_CMD received cmd=tour
+12-14 18:35:10.790 E/MortiseSpace(23329): STATE event=toggleSlice joint=song_dougong parts=5 tris=924 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:35:10.793 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:35:10.794 E/MortiseSpace(23329): STATE event=selectJoint(zongjiao_corner) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:35:10.794 E/MortiseSpace(23329): STATE event=toggleXray joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:35:10.794 E/MortiseSpace(23329): STATE event=toggleRuler joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:35:10.794 E/MortiseSpace(23329): STATE event=setLeftTab(CHALLENGE) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:35:10.794 E/MortiseSpace(23329): WOOD_AUDIO cue=BLOCKED_THUD muted=false spatial=true
+12-14 18:35:10.794 E/MortiseSpace(23329): STATE event=attemptPull(rail_x,+X) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=rail_x scale=1.21 tol=0.20 w=24
+12-14 18:35:10.794 E/MortiseSpace(23329): STATE event=tour_step_1 joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=rail_x scale=1.21 tol=0.20 w=24
+12-14 18:35:11.465 E/MortiseSpace(23329): DEBUG_CMD received cmd=tour
+12-14 18:35:11.466 E/MortiseSpace(23329): STATE event=toggleSlice joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=rail_x scale=1.21 tol=0.20 w=24
+12-14 18:35:11.475 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:35:11.475 E/MortiseSpace(23329): STATE event=selectJoint(luban_lock_6) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:35:11.475 E/MortiseSpace(23329): STATE event=toggleXray joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=true slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:35:11.476 E/MortiseSpace(23329): STATE event=toggleRuler joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=true slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:35:11.476 E/MortiseSpace(23329): STATE event=setLeftTab(CATALOG) joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=true slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:35:11.476 E/MortiseSpace(23329): STATE event=tour_step_5 joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=true slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:35:12.160 E/MortiseSpace(23329): DEBUG_CMD received cmd=tour
+12-14 18:35:12.164 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:35:12.164 E/MortiseSpace(23329): STATE event=selectJoint(dovetail) joint=dovetail parts=2 tris=128 explode=0.00 xray=true slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:35:12.164 E/MortiseSpace(23329): STATE event=toggleXray joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=false:Y@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:35:12.164 E/MortiseSpace(23329): STATE event=setSliceAxis(Z) joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=true:Z@0.18 ruler=true blind=false mode=DIRECT_PULL tab=CATALOG phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:35:12.164 E/MortiseSpace(23329): STATE event=setLeftTab(CRAFT) joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:35:12.164 E/MortiseSpace(23329): STATE event=tour_step_6 joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:35:12.821 E/MortiseSpace(23329): DEBUG_CMD received cmd=tour
+12-14 18:35:12.824 E/MortiseSpace(23329): STATE event=tour_stop joint=dovetail parts=2 tris=128 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:35:26.930 E/MortiseSpace(23329): DEBUG_CMD received cmd=joint
+12-14 18:35:26.936 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:35:26.936 E/MortiseSpace(23329): STATE event=selectJoint(cross_half_lap) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:35:27.752 E/MortiseSpace(23329): DEBUG_CMD received cmd=angle
+12-14 18:35:27.752 E/MortiseSpace(23329): STATE event=debug_angle joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=1.21 tol=0.20 w=24
+12-14 18:35:27.943 E/MortiseSpace(23329): DEBUG_CMD received cmd=scale
+12-14 18:35:28.610 E/MortiseSpace(23329): DEBUG_CMD received cmd=joint
+12-14 18:35:28.618 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:35:28.618 E/MortiseSpace(23329): STATE event=selectJoint(zongjiao_corner) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CRAFT phase=DISASSEMBLY removed=0 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:35:29.272 E/MortiseSpace(23329): DEBUG_CMD received cmd=pull
+12-14 18:35:29.272 E/MortiseSpace(23329): WOOD_AUDIO cue=BLOCKED_THUD muted=false spatial=true
+12-14 18:35:29.272 E/MortiseSpace(23329): STATE event=attemptPull(rail_x,+X) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=rail_x scale=0.85 tol=0.20 w=24
+12-14 18:35:30.214 E/MortiseSpace(23329): DEBUG_CMD received cmd=hint
+12-14 18:35:30.216 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:35:30.216 E/MortiseSpace(23329): STATE event=requestSolverHint joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:35:30.855 E/MortiseSpace(23329): DEBUG_CMD received cmd=pull
+12-14 18:35:30.855 E/MortiseSpace(23329): WOOD_AUDIO cue=BRASS_CHIME muted=false spatial=true
+12-14 18:35:30.855 E/MortiseSpace(23329): STATE event=attemptPull(rail_z,+Z) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=1 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:35:31.482 E/MortiseSpace(23329): DEBUG_CMD received cmd=pull
+12-14 18:35:31.483 E/MortiseSpace(23329): WOOD_AUDIO cue=SNAP_LOCK muted=false spatial=true
+12-14 18:35:31.483 E/MortiseSpace(23329): STATE event=attemptPull(rail_x,+X) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=true:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY_COMPLETE removed=2 blocked=none scale=0.85 tol=0.20 w=24
+12-14 18:35:45.996 E/MortiseSpace(23329): DEBUG_CMD received cmd=reset
+12-14 18:35:45.996 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:35:45.996 E/MortiseSpace(23329): STATE event=resetAssemblyView joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.00 tol=0.20 w=24
+12-14 18:35:46.204 E/MortiseSpace(23329): DEBUG_CMD received cmd=joint
+12-14 18:35:46.212 E/MortiseSpace(23329): WOOD_AUDIO cue=PICK_WOOD muted=false spatial=true
+12-14 18:35:46.212 E/MortiseSpace(23329): STATE event=selectJoint(zongjiao_corner) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false slice=false:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.00 tol=0.20 w=24
+12-14 18:35:46.525 E/MortiseSpace(23329): DEBUG_CMD received cmd=explode
+12-14 18:35:46.526 E/MortiseSpace(23329): STATE event=debug_explode joint=zongjiao_corner parts=3 tris=852 explode=0.35 xray=false slice=false:Z@0.56 ruler=true blind=false mode=DIRECT_PULL tab=CHALLENGE phase=DISASSEMBLY removed=0 blocked=none scale=1.00 tol=0.20 w=24
