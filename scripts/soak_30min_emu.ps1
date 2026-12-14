@@ -27,14 +27,33 @@ New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
 function Send-DebugCmd([string[]]$ExtraArgs) {
     $argsList = @("-s", $Device, "shell", "am", "broadcast", "-a", "$pkg.DEBUG_CMD", "-p", $pkg) + $ExtraArgs
-    $out = (& $adb @argsList 2>&1 | Out-String)
-    if ($LASTEXITCODE -ne 0) { throw "ADB broadcast failed: $out" }
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        for ($attempt = 1; $attempt -le 2; $attempt++) {
+            $out = (& $adb @argsList 2>&1 | Out-String)
+            if ($LASTEXITCODE -eq 0) { return }
+            if ($attempt -lt 2) {
+                Start-Sleep -Seconds 2
+            } else {
+                throw "ADB broadcast failed (exit=$LASTEXITCODE): $out"
+            }
+        }
+    } finally {
+        $ErrorActionPreference = $prevPref
+    }
 }
 
 function Capture-Shot([string]$Name) {
     $outFile = Join-Path $OutDir $Name
     if (Test-Path $outFile) { Remove-Item -Force $outFile }
-    & $pico capture screenshot -d $Device --spatial --size 1920x1080 --replace --out $outFile | Out-Null
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        & $pico capture screenshot -d $Device --spatial --size 1920x1080 --replace --out $outFile 2>&1 | Out-Null
+    } finally {
+        $ErrorActionPreference = $prevPref
+    }
     if (!(Test-Path $outFile) -or (Get-Item $outFile).Length -lt 50000) {
         throw "Screenshot capture failed or file too small: $outFile"
     }
@@ -42,11 +61,23 @@ function Capture-Shot([string]$Name) {
 }
 
 function Get-AppPid() {
-    return (& $adb -s $Device shell pidof $pkg 2>$null | Out-String).Trim()
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        return (& $adb -s $Device shell pidof $pkg 2>$null | Out-String).Trim()
+    } finally {
+        $ErrorActionPreference = $prevPref
+    }
 }
 
 function Get-AppPssKb() {
-    $memOut = (& $adb -s $Device shell dumpsys meminfo $pkg 2>$null | Out-String)
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $memOut = (& $adb -s $Device shell dumpsys meminfo $pkg 2>$null | Out-String)
+    } finally {
+        $ErrorActionPreference = $prevPref
+    }
     if ($memOut -match "TOTAL PSS:\s+(\d+)") {
         return [int]$Matches[1]
     }
