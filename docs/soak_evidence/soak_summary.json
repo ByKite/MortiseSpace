@@ -1,0 +1,48 @@
+{
+  "status": "PASS",
+  "package": "com.bykite.mortisespace",
+  "device": "emulator-5554",
+  "emulator": "PICO Emulator 6.3.0",
+  "commit": "05c3366950f845626e2d23f5cf2c7c3384eb67f3",
+  "commitShort": "05c3366",
+  "apkSha256": "45729A96E3C08996AE525CC1CFFEAE93885AC0F294F7B281B710BD858343FA50",
+  "apkBytes": 31441630,
+  "wallStart": "2026-12-14T08:54:13+08:00",
+  "wallEnd": "2026-12-14T09:25:19+08:00",
+  "durationSeconds": 1836.7,
+  "coldLaunchRecovery": {
+    "firstPid": "11017",
+    "stoppedCleanly": true,
+    "relaunchPid": "11162"
+  },
+  "soakPidStart": "11162",
+  "soakPidEnd": "11162",
+  "pidConsistent": true,
+  "cyclesCompleted": 75,
+  "heartbeatSamples": 27,
+  "pssMib": {
+    "start": 214.65,
+    "min": 209.51,
+    "median": 223.41,
+    "max": 231.86,
+    "end": 213.34,
+    "delta": -1.31
+  },
+  "exportsTriggered": 11,
+  "publicDownloadZipCount": 16,
+  "screenshots": {
+    "start": {
+      "bytes": 2615848,
+      "file": "01_soak_start.png"
+    },
+    "mid15m": {
+      "bytes": 2468330,
+      "file": "02_soak_mid_15m.png"
+    },
+    "end30m": {
+      "bytes": 2461878,
+      "file": "03_soak_end_30m.png"
+    }
+  },
+  "crashes": 0
+}

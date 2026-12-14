@@ -1,0 +1,17 @@
+total 228
+-rwxrwx--- 1 u0_a74 media_rw  2640 2026-12-14 09:11 cross_half_lap_w40_r95_a140_t0_20261214_091122_727.zip
+-rwxrwx--- 1 u0_a74 media_rw  3040 2026-12-14 08:53 dovetail_w36_r115_a206_t20_20261214_085325_932.zip
+-rwxrwx--- 1 u0_a74 media_rw  3040 2026-12-14 09:21 dovetail_w36_r115_a206_t20_20261214_092110_903.zip
+-rwxrwx--- 1 u0_a74 media_rw  3043 2026-12-14 08:58 dovetail_w38_r115_a206_t20_20261214_085820_485.zip
+-rwxrwx--- 1 u0_a74 media_rw 14840 2026-12-14 09:24 luban_lock_6_w32_r85_a140_t15_20261214_092424_700.zip
+-rwxrwx--- 1 u0_a74 media_rw 14845 2026-12-14 09:01 luban_lock_6_w34_r85_a140_t15_20261214_090132_685.zip
+-rwxrwx--- 1 u0_a74 media_rw 14702 2026-12-14 08:54 luban_lock_6_w38_r90_a150_t25_20261214_085424_942.zip
+-rwxrwx--- 1 u0_a74 media_rw  9585 2026-12-14 08:43 song_dougong_w36_r85_a140_t20_20261214_084328.zip
+-rwxrwx--- 1 u0_a74 media_rw  9585 2026-12-14 08:45 song_dougong_w36_r85_a140_t20_20261214_084524.zip
+-rwxrwx--- 1 u0_a74 media_rw  9585 2026-12-14 08:48 song_dougong_w36_r85_a140_t20_20261214_084812_836.zip
+-rwxrwx--- 1 u0_a74 media_rw  9585 2026-12-14 08:53 song_dougong_w36_r85_a140_t20_20261214_085331_163.zip
+-rwxrwx--- 1 u0_a74 media_rw  9572 2026-12-14 09:08 song_dougong_w40_r90_a150_t20_20261214_090803_485.zip
+-rwxrwx--- 1 u0_a74 media_rw  2920 2026-12-14 09:14 straight_tenon_w30_r100_a140_t50_20261214_091433_510.zip
+-rwxrwx--- 1 u0_a74 media_rw 11336 2026-12-14 09:04 wedged_scarf_w34_r85_a140_t20_20261214_090446_952.zip
+-rwxrwx--- 1 u0_a74 media_rw  9215 2026-12-14 08:55 zongjiao_corner_w34_r85_a140_t20_20261214_085506_021.zip
+-rwxrwx--- 1 u0_a74 media_rw  9247 2026-12-14 09:17 zongjiao_corner_w38_r85_a140_t20_20261214_091753_924.zip

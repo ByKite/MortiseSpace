@@ -1,0 +1,435 @@
+--------- beginning of main
+12-14 09:18:43.268 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=reset
+12-14 09:18:43.268 11162 11162 E MortiseSpace: STATE event=resetAssemblyView joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.15 w=34
+12-14 09:18:46.332 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=joint
+12-14 09:18:46.335 11162 11162 E MortiseSpace: STATE event=selectJoint(wedged_scarf) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.15 w=34
+12-14 09:18:48.390 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=params
+12-14 09:18:48.393 11162 11162 E MortiseSpace: STATE event=updateParams joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=38
+12-14 09:18:50.464 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=tab
+12-14 09:18:50.464 11162 11162 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=38
+12-14 09:18:50.517 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:18:50.517 11162 11162 E MortiseSpace: STATE event=debug_explode joint=wedged_scarf parts=3 tris=1232 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=38
+12-14 09:18:50.598 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=angle
+12-14 09:18:50.598 11162 11162 E MortiseSpace: STATE event=debug_angle joint=wedged_scarf parts=3 tris=1232 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=38
+12-14 09:18:53.667 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:18:53.668 11162 11162 E MortiseSpace: STATE event=toggleXray joint=wedged_scarf parts=3 tris=1232 explode=0.68 xray=true tab=CATALOG removed=0 blocked=none tol=0.20 w=38
+12-14 09:18:56.728 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:18:56.728 11162 11162 E MortiseSpace: STATE event=toggleXray joint=wedged_scarf parts=3 tris=1232 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=38
+12-14 09:18:56.817 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:18:56.817 11162 11162 E MortiseSpace: STATE event=debug_explode joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=38
+12-14 09:19:00.324 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:19:00.325 11162 11162 E MortiseSpace: STATE event=attemptPull(right_beam,+X) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=right_beam tol=0.20 w=38
+12-14 09:19:03.036 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=hint
+12-14 09:19:03.037 11162 11162 E MortiseSpace: STATE event=hint(brass_wedge,+Z) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=38
+12-14 09:19:05.155 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:19:05.155 11162 11162 E MortiseSpace: STATE event=attemptPull(brass_wedge,+Z) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.20 w=38
+12-14 09:19:07.215 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:19:07.216 11162 11162 E MortiseSpace: STATE event=attemptPull(left_beam,-X) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=2 blocked=none tol=0.20 w=38
+12-14 09:19:09.271 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:19:09.272 11162 11162 E MortiseSpace: STATE event=attemptPull(right_beam,+X) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=2 blocked=none tol=0.20 w=38
+12-14 09:19:10.345 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=reset
+12-14 09:19:10.345 11162 11162 E MortiseSpace: STATE event=resetAssemblyView joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=38
+12-14 09:19:13.554 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=joint
+12-14 09:19:13.558 11162 11162 E MortiseSpace: STATE event=selectJoint(song_dougong) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=38
+12-14 09:19:15.628 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=params
+12-14 09:19:15.632 11162 11162 E MortiseSpace: STATE event=updateParams joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=36
+12-14 09:19:17.767 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=tab
+12-14 09:19:17.768 11162 11162 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:19:17.912 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:19:17.912 11162 11162 E MortiseSpace: STATE event=debug_explode joint=song_dougong parts=5 tris=860 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:19:18.040 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=angle
+12-14 09:19:18.040 11162 11162 E MortiseSpace: STATE event=debug_angle joint=song_dougong parts=5 tris=860 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:19:21.117 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:19:21.118 11162 11162 E MortiseSpace: STATE event=toggleXray joint=song_dougong parts=5 tris=860 explode=0.68 xray=true tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:19:24.180 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:19:24.181 11162 11162 E MortiseSpace: STATE event=toggleXray joint=song_dougong parts=5 tris=860 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:19:24.275 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:19:24.275 11162 11162 E MortiseSpace: STATE event=debug_explode joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:19:26.364 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:19:26.364 11162 11162 E MortiseSpace: STATE event=attemptPull(dou_base,+Z) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:19:28.432 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=hint
+12-14 09:19:28.433 11162 11162 E MortiseSpace: STATE event=hint(zuodou,-Y) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=36
+12-14 09:19:30.519 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:19:30.519 11162 11162 E MortiseSpace: STATE event=attemptPull(zuodou,-Y) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.20 w=36
+12-14 09:19:32.590 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:19:32.590 11162 11162 E MortiseSpace: STATE event=attemptPull(nidaogong,-Y) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CHALLENGE removed=2 blocked=none tol=0.20 w=36
+12-14 09:19:34.673 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=reset
+12-14 09:19:34.674 11162 11162 E MortiseSpace: STATE event=resetAssemblyView joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=36
+12-14 09:19:37.762 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=joint
+12-14 09:19:37.763 11162 11162 E MortiseSpace: STATE event=selectJoint(cross_half_lap) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=36
+12-14 09:19:39.818 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=params
+12-14 09:19:39.818 11162 11162 E MortiseSpace: STATE event=updateParams joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.00 w=40
+12-14 09:19:41.889 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=tab
+12-14 09:19:41.889 11162 11162 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.00 w=40
+12-14 09:19:41.945 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:19:41.945 11162 11162 E MortiseSpace: STATE event=debug_explode joint=cross_half_lap parts=2 tris=88 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.00 w=40
+12-14 09:19:42.018 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=angle
+12-14 09:19:42.019 11162 11162 E MortiseSpace: STATE event=debug_angle joint=cross_half_lap parts=2 tris=88 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.00 w=40
+12-14 09:19:45.081 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:19:45.081 11162 11162 E MortiseSpace: STATE event=toggleXray joint=cross_half_lap parts=2 tris=88 explode=0.68 xray=true tab=CATALOG removed=0 blocked=none tol=0.00 w=40
+12-14 09:19:48.231 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:19:48.232 11162 11162 E MortiseSpace: STATE event=toggleXray joint=cross_half_lap parts=2 tris=88 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.00 w=40
+12-14 09:19:48.892 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:19:48.892 11162 11162 E MortiseSpace: STATE event=debug_explode joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.00 w=40
+12-14 09:19:51.563 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:19:51.564 11162 11162 E MortiseSpace: STATE event=attemptPull(top_beam,+X) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.00 w=40
+12-14 09:19:53.703 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=hint
+12-14 09:19:53.703 11162 11162 E MortiseSpace: STATE event=hint(lower_beam,-Y) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.00 w=40
+12-14 09:19:55.870 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:19:55.870 11162 11162 E MortiseSpace: STATE event=attemptPull(lower_beam,-Y) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.00 w=40
+12-14 09:19:57.938 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:19:57.938 11162 11162 E MortiseSpace: STATE event=attemptPull(top_beam,+X) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.00 w=40
+12-14 09:19:59.011 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=reset
+12-14 09:19:59.011 11162 11162 E MortiseSpace: STATE event=resetAssemblyView joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.00 w=40
+12-14 09:20:02.073 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=joint
+12-14 09:20:02.074 11162 11162 E MortiseSpace: STATE event=selectJoint(straight_tenon) joint=straight_tenon parts=2 tris=160 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.00 w=40
+12-14 09:20:04.137 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=params
+12-14 09:20:04.137 11162 11162 E MortiseSpace: STATE event=updateParams joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.50 w=34
+12-14 09:20:06.194 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=tab
+12-14 09:20:06.194 11162 11162 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.50 w=34
+12-14 09:20:06.244 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:20:06.244 11162 11162 E MortiseSpace: STATE event=debug_explode joint=straight_tenon parts=2 tris=132 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.50 w=34
+12-14 09:20:06.312 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=angle
+12-14 09:20:06.312 11162 11162 E MortiseSpace: STATE event=debug_angle joint=straight_tenon parts=2 tris=132 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.50 w=34
+12-14 09:20:09.371 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:20:09.372 11162 11162 E MortiseSpace: STATE event=toggleXray joint=straight_tenon parts=2 tris=132 explode=0.68 xray=true tab=CATALOG removed=0 blocked=none tol=0.50 w=34
+12-14 09:20:12.433 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:20:12.433 11162 11162 E MortiseSpace: STATE event=toggleXray joint=straight_tenon parts=2 tris=132 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.50 w=34
+12-14 09:20:12.510 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:20:12.510 11162 11162 E MortiseSpace: STATE event=debug_explode joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.50 w=34
+12-14 09:20:14.566 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:20:14.566 11162 11162 E MortiseSpace: STATE event=attemptPull(rail,-X) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=rail tol=0.50 w=34
+12-14 09:20:16.651 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=hint
+12-14 09:20:16.652 11162 11162 E MortiseSpace: STATE event=hint(post,-X) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.50 w=34
+12-14 09:20:18.735 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:20:18.736 11162 11162 E MortiseSpace: STATE event=attemptPull(post,-X) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.50 w=34
+12-14 09:20:20.804 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:20:20.804 11162 11162 E MortiseSpace: STATE event=attemptPull(rail,-X) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.50 w=34
+12-14 09:20:21.866 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=reset
+12-14 09:20:21.867 11162 11162 E MortiseSpace: STATE event=resetAssemblyView joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.50 w=34
+12-14 09:20:25.073 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=joint
+12-14 09:20:25.076 11162 11162 E MortiseSpace: STATE event=selectJoint(zongjiao_corner) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.50 w=34
+12-14 09:20:27.145 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=params
+12-14 09:20:27.148 11162 11162 E MortiseSpace: STATE event=updateParams joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=34
+12-14 09:20:30.289 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=tab
+12-14 09:20:30.289 11162 11162 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=34
+12-14 09:20:30.502 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:20:30.502 11162 11162 E MortiseSpace: STATE event=debug_explode joint=zongjiao_corner parts=3 tris=852 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=34
+12-14 09:20:30.826 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=angle
+12-14 09:20:30.826 11162 11162 E MortiseSpace: STATE event=debug_angle joint=zongjiao_corner parts=3 tris=852 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=34
+12-14 09:20:34.040 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:20:34.040 11162 11162 E MortiseSpace: STATE event=toggleXray joint=zongjiao_corner parts=3 tris=852 explode=0.68 xray=true tab=CATALOG removed=0 blocked=none tol=0.20 w=34
+12-14 09:20:37.167 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:20:37.167 11162 11162 E MortiseSpace: STATE event=toggleXray joint=zongjiao_corner parts=3 tris=852 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=34
+12-14 09:20:37.332 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:20:37.333 11162 11162 E MortiseSpace: STATE event=debug_explode joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=34
+12-14 09:20:39.435 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:20:39.436 11162 11162 E MortiseSpace: STATE event=attemptPull(post_z,+Z) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=34
+12-14 09:20:41.517 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=hint
+12-14 09:20:41.517 11162 11162 E MortiseSpace: STATE event=hint(rail_z,+Z) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=34
+12-14 09:20:43.603 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:20:43.604 11162 11162 E MortiseSpace: STATE event=attemptPull(rail_z,+Z) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.20 w=34
+12-14 09:20:45.675 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:20:45.675 11162 11162 E MortiseSpace: STATE event=attemptPull(leg_y,-X) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false tab=CHALLENGE removed=2 blocked=none tol=0.20 w=34
+12-14 09:20:47.733 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=reset
+12-14 09:20:47.733 11162 11162 E MortiseSpace: STATE event=resetAssemblyView joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=34
+12-14 09:20:50.805 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=joint
+12-14 09:20:50.807 11162 11162 E MortiseSpace: STATE event=selectJoint(dovetail) joint=dovetail parts=2 tris=128 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=34
+12-14 09:20:52.892 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=params
+12-14 09:20:52.894 11162 11162 E MortiseSpace: STATE event=updateParams joint=dovetail parts=2 tris=128 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=36
+12-14 09:20:54.964 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=tab
+12-14 09:20:54.965 11162 11162 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=dovetail parts=2 tris=128 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:20:55.026 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:20:55.026 11162 11162 E MortiseSpace: STATE event=debug_explode joint=dovetail parts=2 tris=128 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:20:55.252 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=angle
+12-14 09:20:55.252 11162 11162 E MortiseSpace: STATE event=debug_angle joint=dovetail parts=2 tris=128 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:20:58.347 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:20:58.348 11162 11162 E MortiseSpace: STATE event=toggleXray joint=dovetail parts=2 tris=128 explode=0.68 xray=true tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:21:01.435 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:21:01.436 11162 11162 E MortiseSpace: STATE event=toggleXray joint=dovetail parts=2 tris=128 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:21:01.535 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:21:01.535 11162 11162 E MortiseSpace: STATE event=debug_explode joint=dovetail parts=2 tris=128 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:21:03.605 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:21:03.605 11162 11162 E MortiseSpace: STATE event=attemptPull(tail_board,+X) joint=dovetail parts=2 tris=128 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=tail_board tol=0.20 w=36
+12-14 09:21:05.678 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=hint
+12-14 09:21:05.678 11162 11162 E MortiseSpace: STATE event=hint(socket_board,-Z) joint=dovetail parts=2 tris=128 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=36
+12-14 09:21:07.773 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:21:07.774 11162 11162 E MortiseSpace: STATE event=attemptPull(socket_board,-Z) joint=dovetail parts=2 tris=128 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.20 w=36
+12-14 09:21:09.851 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:21:09.852 11162 11162 E MortiseSpace: STATE event=attemptPull(tail_board,+X) joint=dovetail parts=2 tris=128 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.20 w=36
+12-14 09:21:10.902 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=export_zip
+12-14 09:21:10.934 11162 11162 E MortiseSpace: EXPORT_ZIP file=/storage/emulated/0/Android/data/com.bykite.mortisespace/files/exports/snapshots/dovetail_w36_r115_a206_t20_20261214_092110_903.zip bytes=3040 stlCount=2 tris=128 public=Downloads/MortiseSpace/dovetail_w36_r115_a206_t20_20261214_092110_903.zip
+12-14 09:21:13.000 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=reset
+12-14 09:21:13.001 11162 11162 E MortiseSpace: STATE event=resetAssemblyView joint=dovetail parts=2 tris=128 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=36
+12-14 09:21:16.067 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=joint
+12-14 09:21:16.072 11162 11162 E MortiseSpace: STATE event=selectJoint(luban_lock_6) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=36
+12-14 09:21:18.141 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=params
+12-14 09:21:18.146 11162 11162 E MortiseSpace: STATE event=updateParams joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.15 w=36
+12-14 09:21:20.216 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=tab
+12-14 09:21:20.216 11162 11162 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.15 w=36
+12-14 09:21:20.272 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:21:20.273 11162 11162 E MortiseSpace: STATE event=debug_explode joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.15 w=36
+12-14 09:21:20.347 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=angle
+12-14 09:21:20.348 11162 11162 E MortiseSpace: STATE event=debug_angle joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.15 w=36
+12-14 09:21:23.436 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:21:23.436 11162 11162 E MortiseSpace: STATE event=toggleXray joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=true tab=CATALOG removed=0 blocked=none tol=0.15 w=36
+12-14 09:21:26.515 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:21:26.516 11162 11162 E MortiseSpace: STATE event=toggleXray joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.15 w=36
+12-14 09:21:26.587 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:21:26.587 11162 11162 E MortiseSpace: STATE event=debug_explode joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.15 w=36
+12-14 09:21:28.671 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:21:28.672 11162 11162 E MortiseSpace: STATE event=attemptPull(pillar_x1,+X) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=pillar_x1 tol=0.15 w=36
+12-14 09:21:30.762 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=hint
+12-14 09:21:30.763 11162 11162 E MortiseSpace: STATE event=hint(key_x0,+X) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.15 w=36
+12-14 09:21:32.840 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:21:32.840 11162 11162 E MortiseSpace: STATE event=attemptPull(key_x0,+X) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.15 w=36
+12-14 09:21:34.933 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:21:34.934 11162 11162 E MortiseSpace: STATE event=attemptPull(pillar_y0,+Y) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false tab=CHALLENGE removed=2 blocked=none tol=0.15 w=36
+12-14 09:21:36.997 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=reset
+12-14 09:21:36.998 11162 11162 E MortiseSpace: STATE event=resetAssemblyView joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.15 w=36
+12-14 09:21:40.223 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=joint
+12-14 09:21:40.227 11162 11162 E MortiseSpace: STATE event=selectJoint(wedged_scarf) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.15 w=36
+12-14 09:21:42.289 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=params
+12-14 09:21:42.292 11162 11162 E MortiseSpace: STATE event=updateParams joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=34
+12-14 09:21:44.366 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=tab
+12-14 09:21:44.366 11162 11162 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=34
+12-14 09:21:44.433 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:21:44.433 11162 11162 E MortiseSpace: STATE event=debug_explode joint=wedged_scarf parts=3 tris=1232 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=34
+12-14 09:21:44.526 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=angle
+12-14 09:21:44.526 11162 11162 E MortiseSpace: STATE event=debug_angle joint=wedged_scarf parts=3 tris=1232 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=34
+12-14 09:21:47.603 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:21:47.604 11162 11162 E MortiseSpace: STATE event=toggleXray joint=wedged_scarf parts=3 tris=1232 explode=0.68 xray=true tab=CATALOG removed=0 blocked=none tol=0.20 w=34
+12-14 09:21:50.684 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:21:50.684 11162 11162 E MortiseSpace: STATE event=toggleXray joint=wedged_scarf parts=3 tris=1232 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=34
+12-14 09:21:50.780 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:21:50.780 11162 11162 E MortiseSpace: STATE event=debug_explode joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=34
+12-14 09:21:52.841 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:21:52.841 11162 11162 E MortiseSpace: STATE event=attemptPull(right_beam,+X) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=right_beam tol=0.20 w=34
+12-14 09:21:54.926 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=hint
+12-14 09:21:54.927 11162 11162 E MortiseSpace: STATE event=hint(brass_wedge,+Z) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=34
+12-14 09:21:57.014 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:21:57.014 11162 11162 E MortiseSpace: STATE event=attemptPull(brass_wedge,+Z) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.20 w=34
+12-14 09:21:59.100 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:21:59.101 11162 11162 E MortiseSpace: STATE event=attemptPull(left_beam,-X) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=2 blocked=none tol=0.20 w=34
+12-14 09:22:01.179 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:22:01.179 11162 11162 E MortiseSpace: STATE event=attemptPull(right_beam,+X) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=2 blocked=none tol=0.20 w=34
+12-14 09:22:02.235 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=reset
+12-14 09:22:02.235 11162 11162 E MortiseSpace: STATE event=resetAssemblyView joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=34
+12-14 09:22:05.299 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=joint
+12-14 09:22:05.304 11162 11162 E MortiseSpace: STATE event=selectJoint(song_dougong) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=34
+12-14 09:22:07.356 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=params
+12-14 09:22:07.360 11162 11162 E MortiseSpace: STATE event=updateParams joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=38
+12-14 09:22:09.428 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=tab
+12-14 09:22:09.428 11162 11162 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=38
+12-14 09:22:09.488 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:22:09.488 11162 11162 E MortiseSpace: STATE event=debug_explode joint=song_dougong parts=5 tris=860 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=38
+12-14 09:22:09.553 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=angle
+12-14 09:22:09.553 11162 11162 E MortiseSpace: STATE event=debug_angle joint=song_dougong parts=5 tris=860 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=38
+12-14 09:22:12.618 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:22:12.618 11162 11162 E MortiseSpace: STATE event=toggleXray joint=song_dougong parts=5 tris=860 explode=0.68 xray=true tab=CATALOG removed=0 blocked=none tol=0.20 w=38
+12-14 09:22:15.679 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:22:15.680 11162 11162 E MortiseSpace: STATE event=toggleXray joint=song_dougong parts=5 tris=860 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=38
+12-14 09:22:15.771 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:22:15.771 11162 11162 E MortiseSpace: STATE event=debug_explode joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=38
+12-14 09:22:17.841 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:22:17.841 11162 11162 E MortiseSpace: STATE event=attemptPull(dou_base,+Z) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=38
+12-14 09:22:19.932 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=hint
+12-14 09:22:19.933 11162 11162 E MortiseSpace: STATE event=hint(zuodou,-Y) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=38
+12-14 09:22:22.015 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:22:22.015 11162 11162 E MortiseSpace: STATE event=attemptPull(zuodou,-Y) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.20 w=38
+12-14 09:22:24.087 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:22:24.088 11162 11162 E MortiseSpace: STATE event=attemptPull(nidaogong,-Y) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CHALLENGE removed=2 blocked=none tol=0.20 w=38
+12-14 09:22:26.150 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=reset
+12-14 09:22:26.150 11162 11162 E MortiseSpace: STATE event=resetAssemblyView joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=38
+12-14 09:22:29.216 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=joint
+12-14 09:22:29.216 11162 11162 E MortiseSpace: STATE event=selectJoint(cross_half_lap) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=38
+12-14 09:22:31.284 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=params
+12-14 09:22:31.284 11162 11162 E MortiseSpace: STATE event=updateParams joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.00 w=42
+12-14 09:22:33.357 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=tab
+12-14 09:22:33.357 11162 11162 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.00 w=42
+12-14 09:22:33.420 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:22:33.420 11162 11162 E MortiseSpace: STATE event=debug_explode joint=cross_half_lap parts=2 tris=88 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.00 w=42
+12-14 09:22:33.500 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=angle
+12-14 09:22:33.500 11162 11162 E MortiseSpace: STATE event=debug_angle joint=cross_half_lap parts=2 tris=88 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.00 w=42
+12-14 09:22:36.556 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:22:36.557 11162 11162 E MortiseSpace: STATE event=toggleXray joint=cross_half_lap parts=2 tris=88 explode=0.68 xray=true tab=CATALOG removed=0 blocked=none tol=0.00 w=42
+12-14 09:22:39.641 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:22:39.641 11162 11162 E MortiseSpace: STATE event=toggleXray joint=cross_half_lap parts=2 tris=88 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.00 w=42
+12-14 09:22:39.761 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:22:39.761 11162 11162 E MortiseSpace: STATE event=debug_explode joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.00 w=42
+12-14 09:22:41.844 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:22:41.844 11162 11162 E MortiseSpace: STATE event=attemptPull(top_beam,+X) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.00 w=42
+12-14 09:22:43.905 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=hint
+12-14 09:22:43.905 11162 11162 E MortiseSpace: STATE event=hint(lower_beam,-Y) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.00 w=42
+12-14 09:22:45.990 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:22:45.990 11162 11162 E MortiseSpace: STATE event=attemptPull(lower_beam,-Y) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.00 w=42
+12-14 09:22:48.056 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:22:48.057 11162 11162 E MortiseSpace: STATE event=attemptPull(top_beam,+X) joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.00 w=42
+12-14 09:22:49.156 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=reset
+12-14 09:22:49.156 11162 11162 E MortiseSpace: STATE event=resetAssemblyView joint=cross_half_lap parts=2 tris=88 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.00 w=42
+12-14 09:22:52.368 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=joint
+12-14 09:22:52.369 11162 11162 E MortiseSpace: STATE event=selectJoint(straight_tenon) joint=straight_tenon parts=2 tris=160 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.00 w=42
+12-14 09:22:54.438 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=params
+12-14 09:22:54.438 11162 11162 E MortiseSpace: STATE event=updateParams joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.50 w=30
+12-14 09:22:56.499 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=tab
+12-14 09:22:56.499 11162 11162 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.50 w=30
+12-14 09:22:56.563 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:22:56.563 11162 11162 E MortiseSpace: STATE event=debug_explode joint=straight_tenon parts=2 tris=132 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.50 w=30
+12-14 09:22:56.650 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=angle
+12-14 09:22:56.650 11162 11162 E MortiseSpace: STATE event=debug_angle joint=straight_tenon parts=2 tris=132 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.50 w=30
+12-14 09:22:59.708 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:22:59.709 11162 11162 E MortiseSpace: STATE event=toggleXray joint=straight_tenon parts=2 tris=132 explode=0.68 xray=true tab=CATALOG removed=0 blocked=none tol=0.50 w=30
+12-14 09:23:02.799 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:23:02.799 11162 11162 E MortiseSpace: STATE event=toggleXray joint=straight_tenon parts=2 tris=132 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.50 w=30
+12-14 09:23:02.883 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:23:02.883 11162 11162 E MortiseSpace: STATE event=debug_explode joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.50 w=30
+12-14 09:23:04.973 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:23:04.973 11162 11162 E MortiseSpace: STATE event=attemptPull(rail,-X) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=rail tol=0.50 w=30
+12-14 09:23:07.047 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=hint
+12-14 09:23:07.047 11162 11162 E MortiseSpace: STATE event=hint(post,-X) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.50 w=30
+12-14 09:23:09.146 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:23:09.146 11162 11162 E MortiseSpace: STATE event=attemptPull(post,-X) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.50 w=30
+12-14 09:23:11.231 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:23:11.231 11162 11162 E MortiseSpace: STATE event=attemptPull(rail,-X) joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.50 w=30
+12-14 09:23:12.296 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=reset
+12-14 09:23:12.296 11162 11162 E MortiseSpace: STATE event=resetAssemblyView joint=straight_tenon parts=2 tris=132 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.50 w=30
+12-14 09:23:15.365 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=joint
+12-14 09:23:15.368 11162 11162 E MortiseSpace: STATE event=selectJoint(zongjiao_corner) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.50 w=30
+12-14 09:23:17.445 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=params
+12-14 09:23:17.447 11162 11162 E MortiseSpace: STATE event=updateParams joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=36
+12-14 09:23:19.503 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=tab
+12-14 09:23:19.504 11162 11162 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:23:19.565 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:23:19.565 11162 11162 E MortiseSpace: STATE event=debug_explode joint=zongjiao_corner parts=3 tris=852 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:23:19.648 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=angle
+12-14 09:23:19.648 11162 11162 E MortiseSpace: STATE event=debug_angle joint=zongjiao_corner parts=3 tris=852 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:23:22.701 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:23:22.702 11162 11162 E MortiseSpace: STATE event=toggleXray joint=zongjiao_corner parts=3 tris=852 explode=0.68 xray=true tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:23:25.770 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:23:25.770 11162 11162 E MortiseSpace: STATE event=toggleXray joint=zongjiao_corner parts=3 tris=852 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:23:25.867 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:23:25.867 11162 11162 E MortiseSpace: STATE event=debug_explode joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:23:27.991 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:23:27.992 11162 11162 E MortiseSpace: STATE event=attemptPull(post_z,+Z) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:23:30.078 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=hint
+12-14 09:23:30.078 11162 11162 E MortiseSpace: STATE event=hint(rail_z,+Z) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=36
+12-14 09:23:32.162 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:23:32.163 11162 11162 E MortiseSpace: STATE event=attemptPull(rail_z,+Z) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.20 w=36
+12-14 09:23:34.268 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:23:34.268 11162 11162 E MortiseSpace: STATE event=attemptPull(leg_y,-X) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false tab=CHALLENGE removed=2 blocked=none tol=0.20 w=36
+12-14 09:23:36.333 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=reset
+12-14 09:23:36.334 11162 11162 E MortiseSpace: STATE event=resetAssemblyView joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=36
+12-14 09:23:39.398 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=joint
+12-14 09:23:39.400 11162 11162 E MortiseSpace: STATE event=selectJoint(dovetail) joint=dovetail parts=2 tris=128 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=36
+12-14 09:23:41.468 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=params
+12-14 09:23:41.469 11162 11162 E MortiseSpace: STATE event=updateParams joint=dovetail parts=2 tris=128 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=38
+12-14 09:23:43.534 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=tab
+12-14 09:23:43.534 11162 11162 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=dovetail parts=2 tris=128 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=38
+12-14 09:23:43.594 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:23:43.594 11162 11162 E MortiseSpace: STATE event=debug_explode joint=dovetail parts=2 tris=128 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=38
+12-14 09:23:43.696 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=angle
+12-14 09:23:43.696 11162 11162 E MortiseSpace: STATE event=debug_angle joint=dovetail parts=2 tris=128 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=38
+12-14 09:23:46.771 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:23:46.771 11162 11162 E MortiseSpace: STATE event=toggleXray joint=dovetail parts=2 tris=128 explode=0.68 xray=true tab=CATALOG removed=0 blocked=none tol=0.20 w=38
+12-14 09:23:49.833 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:23:49.833 11162 11162 E MortiseSpace: STATE event=toggleXray joint=dovetail parts=2 tris=128 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=38
+12-14 09:23:49.920 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:23:49.920 11162 11162 E MortiseSpace: STATE event=debug_explode joint=dovetail parts=2 tris=128 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=38
+12-14 09:23:51.984 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:23:51.984 11162 11162 E MortiseSpace: STATE event=attemptPull(tail_board,+X) joint=dovetail parts=2 tris=128 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=tail_board tol=0.20 w=38
+12-14 09:23:54.049 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=hint
+12-14 09:23:54.051 11162 11162 E MortiseSpace: STATE event=hint(socket_board,-Z) joint=dovetail parts=2 tris=128 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=38
+12-14 09:23:56.118 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:23:56.119 11162 11162 E MortiseSpace: STATE event=attemptPull(socket_board,-Z) joint=dovetail parts=2 tris=128 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.20 w=38
+12-14 09:23:58.188 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:23:58.188 11162 11162 E MortiseSpace: STATE event=attemptPull(tail_board,+X) joint=dovetail parts=2 tris=128 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.20 w=38
+12-14 09:23:59.257 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=reset
+12-14 09:23:59.258 11162 11162 E MortiseSpace: STATE event=resetAssemblyView joint=dovetail parts=2 tris=128 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=38
+12-14 09:24:02.494 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=joint
+12-14 09:24:02.498 11162 11162 E MortiseSpace: STATE event=selectJoint(luban_lock_6) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=38
+12-14 09:24:04.863 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=params
+12-14 09:24:04.867 11162 11162 E MortiseSpace: STATE event=updateParams joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.15 w=32
+12-14 09:24:07.558 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=tab
+12-14 09:24:07.558 11162 11162 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.15 w=32
+12-14 09:24:07.708 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:24:07.709 11162 11162 E MortiseSpace: STATE event=debug_explode joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.15 w=32
+12-14 09:24:08.081 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=angle
+12-14 09:24:08.082 11162 11162 E MortiseSpace: STATE event=debug_angle joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.15 w=32
+12-14 09:24:11.235 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:24:11.236 11162 11162 E MortiseSpace: STATE event=toggleXray joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=true tab=CATALOG removed=0 blocked=none tol=0.15 w=32
+12-14 09:24:14.296 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:24:14.296 11162 11162 E MortiseSpace: STATE event=toggleXray joint=luban_lock_6 parts=6 tris=1496 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.15 w=32
+12-14 09:24:14.372 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:24:14.372 11162 11162 E MortiseSpace: STATE event=debug_explode joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.15 w=32
+12-14 09:24:16.431 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:24:16.431 11162 11162 E MortiseSpace: STATE event=attemptPull(pillar_x1,+X) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=pillar_x1 tol=0.15 w=32
+12-14 09:24:18.505 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=hint
+12-14 09:24:18.506 11162 11162 E MortiseSpace: STATE event=hint(key_x0,+X) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.15 w=32
+12-14 09:24:20.573 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:24:20.576 11162 11162 E MortiseSpace: STATE event=attemptPull(key_x0,+X) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.15 w=32
+12-14 09:24:22.648 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:24:22.648 11162 11162 E MortiseSpace: STATE event=attemptPull(pillar_y0,+Y) joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false tab=CHALLENGE removed=2 blocked=none tol=0.15 w=32
+12-14 09:24:24.700 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=export_zip
+12-14 09:24:24.849 11162 11162 E MortiseSpace: EXPORT_ZIP file=/storage/emulated/0/Android/data/com.bykite.mortisespace/files/exports/snapshots/luban_lock_6_w32_r85_a140_t15_20261214_092424_700.zip bytes=14840 stlCount=6 tris=1496 public=Downloads/MortiseSpace/luban_lock_6_w32_r85_a140_t15_20261214_092424_700.zip
+12-14 09:24:26.916 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=reset
+12-14 09:24:26.916 11162 11162 E MortiseSpace: STATE event=resetAssemblyView joint=luban_lock_6 parts=6 tris=1496 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.15 w=32
+12-14 09:24:29.994 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=joint
+12-14 09:24:29.997 11162 11162 E MortiseSpace: STATE event=selectJoint(wedged_scarf) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.15 w=32
+12-14 09:24:32.049 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=params
+12-14 09:24:32.051 11162 11162 E MortiseSpace: STATE event=updateParams joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=36
+12-14 09:24:34.116 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=tab
+12-14 09:24:34.116 11162 11162 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:24:34.184 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:24:34.184 11162 11162 E MortiseSpace: STATE event=debug_explode joint=wedged_scarf parts=3 tris=1232 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:24:34.252 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=angle
+12-14 09:24:34.252 11162 11162 E MortiseSpace: STATE event=debug_angle joint=wedged_scarf parts=3 tris=1232 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:24:37.316 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:24:37.316 11162 11162 E MortiseSpace: STATE event=toggleXray joint=wedged_scarf parts=3 tris=1232 explode=0.68 xray=true tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:24:40.376 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:24:40.377 11162 11162 E MortiseSpace: STATE event=toggleXray joint=wedged_scarf parts=3 tris=1232 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:24:40.470 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:24:40.470 11162 11162 E MortiseSpace: STATE event=debug_explode joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=36
+12-14 09:24:42.532 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:24:42.532 11162 11162 E MortiseSpace: STATE event=attemptPull(right_beam,+X) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=right_beam tol=0.20 w=36
+12-14 09:24:44.605 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=hint
+12-14 09:24:44.606 11162 11162 E MortiseSpace: STATE event=hint(brass_wedge,+Z) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=36
+12-14 09:24:46.690 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:24:46.690 11162 11162 E MortiseSpace: STATE event=attemptPull(brass_wedge,+Z) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.20 w=36
+12-14 09:24:48.754 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:24:48.755 11162 11162 E MortiseSpace: STATE event=attemptPull(left_beam,-X) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=2 blocked=none tol=0.20 w=36
+12-14 09:24:50.822 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:24:50.823 11162 11162 E MortiseSpace: STATE event=attemptPull(right_beam,+X) joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=2 blocked=none tol=0.20 w=36
+12-14 09:24:51.903 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=reset
+12-14 09:24:51.903 11162 11162 E MortiseSpace: STATE event=resetAssemblyView joint=wedged_scarf parts=3 tris=1232 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=36
+12-14 09:24:54.969 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=joint
+12-14 09:24:54.973 11162 11162 E MortiseSpace: STATE event=selectJoint(song_dougong) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=36
+12-14 09:24:57.032 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=params
+12-14 09:24:57.035 11162 11162 E MortiseSpace: STATE event=updateParams joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=40
+12-14 09:24:59.093 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=tab
+12-14 09:24:59.094 11162 11162 E MortiseSpace: STATE event=setLeftTab(CATALOG) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=40
+12-14 09:24:59.152 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:24:59.152 11162 11162 E MortiseSpace: STATE event=debug_explode joint=song_dougong parts=5 tris=860 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=40
+12-14 09:24:59.245 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=angle
+12-14 09:24:59.245 11162 11162 E MortiseSpace: STATE event=debug_angle joint=song_dougong parts=5 tris=860 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=40
+12-14 09:25:02.304 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:25:02.304 11162 11162 E MortiseSpace: STATE event=toggleXray joint=song_dougong parts=5 tris=860 explode=0.68 xray=true tab=CATALOG removed=0 blocked=none tol=0.20 w=40
+12-14 09:25:05.365 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=xray
+12-14 09:25:05.365 11162 11162 E MortiseSpace: STATE event=toggleXray joint=song_dougong parts=5 tris=860 explode=0.68 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=40
+12-14 09:25:05.450 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:25:05.450 11162 11162 E MortiseSpace: STATE event=debug_explode joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=40
+12-14 09:25:07.512 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=pull
+12-14 09:25:07.512 11162 11162 E MortiseSpace: STATE event=attemptPull(dou_base,+Z) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CATALOG removed=0 blocked=none tol=0.20 w=40
+12-14 09:25:09.573 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=hint
+12-14 09:25:09.573 11162 11162 E MortiseSpace: STATE event=hint(zuodou,-Y) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=40
+12-14 09:25:11.634 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:25:11.634 11162 11162 E MortiseSpace: STATE event=attemptPull(zuodou,-Y) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CHALLENGE removed=1 blocked=none tol=0.20 w=40
+12-14 09:25:13.701 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=step_solve
+12-14 09:25:13.701 11162 11162 E MortiseSpace: STATE event=attemptPull(nidaogong,-Y) joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CHALLENGE removed=2 blocked=none tol=0.20 w=40
+12-14 09:25:17.097 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=reset
+12-14 09:25:17.098 11162 11162 E MortiseSpace: STATE event=resetAssemblyView joint=song_dougong parts=5 tris=860 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=40
+12-14 09:25:20.609 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=joint
+12-14 09:25:20.613 11162 11162 E MortiseSpace: STATE event=selectJoint(zongjiao_corner) joint=zongjiao_corner parts=3 tris=852 explode=0.00 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=40
+12-14 09:25:20.772 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=explode
+12-14 09:25:20.773 11162 11162 E MortiseSpace: STATE event=debug_explode joint=zongjiao_corner parts=3 tris=852 explode=0.52 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=40
+12-14 09:25:20.907 11162 11162 E MortiseSpace: DEBUG_CMD received cmd=angle
+12-14 09:25:20.907 11162 11162 E MortiseSpace: STATE event=debug_angle joint=zongjiao_corner parts=3 tris=852 explode=0.52 xray=false tab=CHALLENGE removed=0 blocked=none tol=0.20 w=40
