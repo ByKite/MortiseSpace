@@ -391,6 +391,9 @@ data class SweepResult(
     val blockedByPartId: String? = null,
     val freeTravelMm: Float = 0f,
     val contactRegionMm: Aabb3f? = null,
+    val contactCenterMm: Vec3f? = null,
+    val contactNormal: Vec3f? = null,
+    val contactExtentMm: Vec3f? = null,
 )
 
 data class SolveStep(

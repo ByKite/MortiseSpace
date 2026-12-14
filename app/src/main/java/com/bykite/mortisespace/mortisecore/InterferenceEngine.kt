@@ -66,18 +66,17 @@ object InterferenceEngine {
         val dir = axis.toVec3f()
         var bestHitDist = Float.POSITIVE_INFINITY
         var blockingId: String? = null
-        var blockingContact: Aabb3f? = null
+        var closest: Hit? = null
 
         for (other in staticParts) {
             if (other.id == part.id) continue
             for (ca in part.colliders) {
                 for (cb in other.colliders) {
-                    val hitDist = sweepConvexAgainstConvex(ca, cb, dir, maxDistanceMm)
-                    if (hitDist != null && hitDist < bestHitDist) {
-                        bestHitDist = hitDist
+                    val hit = sweepConvexAgainstConvex(ca, cb, dir, maxDistanceMm)
+                    if (hit != null && hit.distance < bestHitDist) {
+                        bestHitDist = hit.distance
                         blockingId = other.id
-                        val shiftedAabb = ca.aabb.translated(dir * hitDist)
-                        blockingContact = computeContactHighlightBox(shiftedAabb, cb.aabb)
+                        closest = hit
                     }
                 }
             }
@@ -93,13 +92,18 @@ object InterferenceEngine {
                 contactRegionMm = null,
             )
         } else {
+            val hit = checkNotNull(closest)
+            val region = contactBounds(hit, dir)
             SweepResult(
                 partId = part.id,
                 axis = axis,
                 canPullOut = false,
                 blockedByPartId = blockingId,
                 freeTravelMm = bestHitDist.coerceAtLeast(0f),
-                contactRegionMm = blockingContact,
+                contactRegionMm = region,
+                contactCenterMm = region.center,
+                contactNormal = hit.normal,
+                contactExtentMm = Vec3f(region.sizeX, region.sizeY, region.sizeZ),
             )
         }
     }
@@ -211,22 +215,20 @@ object InterferenceEngine {
      * from distance 0 to [maxDist] against stationary convex polyhedron [b].
      * Returns earliest genuine collision distance >= 0, or null if clear.
      */
+    private data class Hit(val distance: Float, val normal: Vec3f, val moving: ConvexPolyhedron, val fixed: ConvexPolyhedron)
+
     private fun sweepConvexAgainstConvex(
         a: ConvexPolyhedron,
         b: ConvexPolyhedron,
         dir: Vec3f,
         maxDist: Float,
-    ): Float? {
-        if (a.isAxisAlignedBox && b.isAxisAlignedBox) {
-            return sweepAabbAgainstAabb(a.aabb, b.aabb, dir, maxDist)
-        }
+    ): Hit? {
+        val broad = sweepAabbAgainstAabb(a, b, dir, maxDist) ?: return null
+        if (a.isAxisAlignedBox && b.isAxisAlignedBox) return broad
 
-        // Broad-phase AABB sweep rejection
-        if (sweepAabbAgainstAabb(a.aabb, b.aabb, dir, maxDist) == null) {
-            return null
-        }
-
-        var tFirst = 0f
+        var tFirst = Float.NEGATIVE_INFINITY
+        var normal = -dir
+        var strictStart = 0f
         var tLast = maxDist
         val axes = collectSatAxes(a, b)
 
@@ -240,75 +242,51 @@ object InterferenceEngine {
                 if (aMax <= bMin + GRAZING_EPS_MM || bMax <= aMin + GRAZING_EPS_MM) {
                     return null
                 }
-            } else if (speed > 0f) {
-                // a moves in +axis direction; shrink interval slightly by GRAZING_EPS_MM to ignore pure tangent slides
-                val tEnter = (bMin + GRAZING_EPS_MM - aMax) / speed
-                val tExit = (bMax - GRAZING_EPS_MM - aMin) / speed
-                if (tEnter > tFirst) tFirst = tEnter
-                if (tExit < tLast) tLast = tExit
-                if (tFirst >= tLast) return null
             } else {
-                // speed < 0f: a moves in -axis direction
-                val tEnter = (bMax - GRAZING_EPS_MM - aMin) / speed
-                val tExit = (bMin + GRAZING_EPS_MM - aMax) / speed
-                if (tEnter > tFirst) tFirst = tEnter
-                if (tExit < tLast) tLast = tExit
-                if (tFirst >= tLast) return null
+                val enter = (if (speed > 0) bMin - aMax else bMax - aMin) / speed
+                val exit = (if (speed > 0) bMax - aMin else bMin - aMax) / speed
+                if (enter > tFirst) {
+                    tFirst = enter
+                    normal = if (speed > 0) -axis else axis
+                }
+                // Only the grazing test uses shrunken intervals; report the actual support plane.
+                val margin = GRAZING_EPS_MM / abs(speed)
+                strictStart = maxOf(strictStart, enter + margin)
+                tLast = minOf(tLast, exit - margin)
+                if (strictStart >= tLast) return null
             }
         }
 
-        return if (tFirst < tLast && tFirst <= maxDist) tFirst.coerceAtLeast(0f) else null
+        return Hit(tFirst.coerceAtLeast(0f), normal.normalized(), a, b)
     }
 
     private fun sweepAabbAgainstAabb(
-        a: Aabb3f,
-        b: Aabb3f,
+        moving: ConvexPolyhedron,
+        fixed: ConvexPolyhedron,
         dir: Vec3f,
         maxDist: Float,
-    ): Float? {
-        var tFirst = 0f
-        var tLast = maxDist
-
-        // X slab
-        if (abs(dir.x) < AXIS_PARALLEL_EPS) {
-            if (a.maxX <= b.minX + GRAZING_EPS_MM || b.maxX <= a.minX + GRAZING_EPS_MM) return null
-        } else if (dir.x > 0f) {
-            tFirst = maxOf(tFirst, (b.minX + GRAZING_EPS_MM - a.maxX) / dir.x)
-            tLast = minOf(tLast, (b.maxX - GRAZING_EPS_MM - a.minX) / dir.x)
-            if (tFirst >= tLast) return null
-        } else {
-            tFirst = maxOf(tFirst, (b.maxX - GRAZING_EPS_MM - a.minX) / dir.x)
-            tLast = minOf(tLast, (b.minX + GRAZING_EPS_MM - a.maxX) / dir.x)
-            if (tFirst >= tLast) return null
+    ): Hit? {
+        val a = moving.aabb
+        val b = fixed.aabb
+        val e = GRAZING_EPS_MM
+        if (dir.x == 0f && (a.maxX <= b.minX + e || b.maxX <= a.minX + e)) return null
+        if (dir.y == 0f && (a.maxY <= b.minY + e || b.maxY <= a.minY + e)) return null
+        if (dir.z == 0f && (a.maxZ <= b.minZ + e || b.maxZ <= a.minZ + e)) return null
+        val enter = when {
+            dir.x > 0 -> b.minX - a.maxX
+            dir.x < 0 -> a.minX - b.maxX
+            dir.y > 0 -> b.minY - a.maxY
+            dir.y < 0 -> a.minY - b.maxY
+            dir.z > 0 -> b.minZ - a.maxZ
+            else -> a.minZ - b.maxZ
         }
-
-        // Y slab
-        if (abs(dir.y) < AXIS_PARALLEL_EPS) {
-            if (a.maxY <= b.minY + GRAZING_EPS_MM || b.maxY <= a.minY + GRAZING_EPS_MM) return null
-        } else if (dir.y > 0f) {
-            tFirst = maxOf(tFirst, (b.minY + GRAZING_EPS_MM - a.maxY) / dir.y)
-            tLast = minOf(tLast, (b.maxY - GRAZING_EPS_MM - a.minY) / dir.y)
-            if (tFirst >= tLast) return null
-        } else {
-            tFirst = maxOf(tFirst, (b.maxY - GRAZING_EPS_MM - a.minY) / dir.y)
-            tLast = minOf(tLast, (b.minY + GRAZING_EPS_MM - a.maxY) / dir.y)
-            if (tFirst >= tLast) return null
+        val exit = enter + when {
+            dir.x != 0f -> a.sizeX + b.sizeX
+            dir.y != 0f -> a.sizeY + b.sizeY
+            else -> a.sizeZ + b.sizeZ
         }
-
-        // Z slab
-        if (abs(dir.z) < AXIS_PARALLEL_EPS) {
-            if (a.maxZ <= b.minZ + GRAZING_EPS_MM || b.maxZ <= a.minZ + GRAZING_EPS_MM) return null
-        } else if (dir.z > 0f) {
-            tFirst = maxOf(tFirst, (b.minZ + GRAZING_EPS_MM - a.maxZ) / dir.z)
-            tLast = minOf(tLast, (b.maxZ - GRAZING_EPS_MM - a.minZ) / dir.z)
-            if (tFirst >= tLast) return null
-        } else {
-            tFirst = maxOf(tFirst, (b.maxZ - GRAZING_EPS_MM - a.minZ) / dir.z)
-            tLast = minOf(tLast, (b.minZ + GRAZING_EPS_MM - a.maxZ) / dir.z)
-            if (tFirst >= tLast) return null
-        }
-
-        return if (tFirst < tLast && tFirst <= maxDist) tFirst.coerceAtLeast(0f) else null
+        if (maxOf(0f, enter + e) >= minOf(maxDist, exit - e)) return null
+        return Hit(enter.coerceAtLeast(0f), -dir, moving, fixed)
     }
 
     private fun collectSatAxes(a: ConvexPolyhedron, b: ConvexPolyhedron): List<Vec3f> {
@@ -347,22 +325,42 @@ object InterferenceEngine {
         return minP to maxP
     }
 
-    private fun computeContactHighlightBox(a: Aabb3f, b: Aabb3f): Aabb3f {
-        val pad = 1.5f
-        val expandedA = Aabb3f(a.minX - pad, a.minY - pad, a.minZ - pad, a.maxX + pad, a.maxY + pad, a.maxZ + pad)
-        val expandedB = Aabb3f(b.minX - pad, b.minY - pad, b.minZ - pad, b.maxX + pad, b.maxY + pad, b.maxZ + pad)
-        val overlap = expandedA.intersection(expandedB)
-        if (overlap != null) {
-            val cx = (overlap.minX + overlap.maxX) * 0.5f
-            val cy = (overlap.minY + overlap.maxY) * 0.5f
-            val cz = (overlap.minZ + overlap.maxZ) * 0.5f
-            val hx = maxOf(overlap.sizeX * 0.5f, 3.0f)
-            val hy = maxOf(overlap.sizeY * 0.5f, 3.0f)
-            val hz = maxOf(overlap.sizeZ * 0.5f, 3.0f)
-            return Aabb3f(cx - hx, cy - hy, cz - hz, cx + hx, cy + hy, cz + hz)
+    private fun contactBounds(hit: Hit, dir: Vec3f): Aabb3f {
+        val delta = dir * hit.distance
+        val a = hit.moving
+        val b = hit.fixed
+        val shiftedA = a.aabb.translated(delta)
+        var bounds = shiftedA.intersection(b.aabb) ?: run {
+            val mid = (shiftedA.center + b.aabb.center) * 0.5f
+            Aabb3f(mid.x - 1.5f, mid.y - 1.5f, mid.z - 1.5f, mid.x + 1.5f, mid.y + 1.5f, mid.z + 1.5f)
         }
-        val mid = (a.center + b.center) * 0.5f
-        return Aabb3f(mid.x - 4f, mid.y - 4f, mid.z - 4f, mid.x + 4f, mid.y + 4f, mid.z + 4f)
+        if (!a.isAxisAlignedBox || !b.isAxisAlignedBox) {
+            // A contact vertex is an intersection of the support plane and two boundary planes.
+            val n = hit.normal
+            val height = b.vertices.maxOf { n.dot(it) }
+            val planes = listOf(a.translated(delta), b).flatMap { solid ->
+                solid.faceNormals.flatMap { axis ->
+                    val (lo, hi) = project(solid.vertices, axis)
+                    listOf(axis to hi, -axis to -lo)
+                }
+            }
+            val points = mutableListOf<Vec3f>()
+            for (i in planes.indices) for (j in 0 until i) {
+                val (u, h) = planes[i]
+                val (v, k) = planes[j]
+                val cross = u.cross(v)
+                val det = n.dot(cross)
+                if (abs(det) < AXIS_PARALLEL_EPS) continue
+                val p = (cross * height + v.cross(n) * h + n.cross(u) * k) * (1f / det)
+                if (planes.all { (axis, limit) -> axis.dot(p) <= limit + 1e-4f }) points.add(p)
+            }
+            if (points.isNotEmpty()) bounds = Aabb3f.fromPoints(points)
+        }
+        val c = bounds.center
+        val hx = maxOf(bounds.sizeX / 2, 0.75f)
+        val hy = maxOf(bounds.sizeY / 2, 0.75f)
+        val hz = maxOf(bounds.sizeZ / 2, 0.75f)
+        return Aabb3f(c.x - hx, c.y - hy, c.z - hz, c.x + hx, c.y + hy, c.z + hz)
     }
 
     /**

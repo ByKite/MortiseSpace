@@ -12,16 +12,25 @@ import android.provider.MediaStore
 import android.util.Log
 import androidx.core.content.FileProvider
 import com.bykite.mortisespace.mortisecore.Aabb3f
+import com.bykite.mortisespace.mortisecore.BlueprintImportResult
+import com.bykite.mortisespace.mortisecore.ChallengeActionOutcome
+import com.bykite.mortisespace.mortisecore.ChallengeEngine
+import com.bykite.mortisespace.mortisecore.ChallengePhase
+import com.bykite.mortisespace.mortisecore.ChallengeSessionState
 import com.bykite.mortisespace.mortisecore.InterferenceEngine
 import com.bykite.mortisespace.mortisecore.JointParams
 import com.bykite.mortisespace.mortisecore.JointType
 import com.bykite.mortisespace.mortisecore.MechanicsEvaluation
 import com.bykite.mortisespace.mortisecore.MechanicsEvaluator
 import com.bykite.mortisespace.mortisecore.MortiseAssembly
+import com.bykite.mortisespace.mortisecore.MortiseBlueprintImporter
+import com.bykite.mortisespace.mortisecore.MortiseBlueprintPresets
 import com.bykite.mortisespace.mortisecore.MortiseExporter
 import com.bykite.mortisespace.mortisecore.MortiseJointFactory
 import com.bykite.mortisespace.mortisecore.PullAxis
 import com.bykite.mortisespace.mortisecore.SolveStep
+import com.bykite.mortisespace.mortisecore.SpatialDragAxisMapper
+import com.bykite.mortisespace.mortisecore.Vec3f
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,12 +48,17 @@ data class BlockedFeedback(
     val freeTravelMm: Float,
     val oppositeFreeTravelMm: Float = 0f,
     val contactRegionMm: Aabb3f?,
+    val contactCenterMm: Vec3f? = null,
+    val contactNormal: Vec3f? = null,
+    val contactExtentMm: Vec3f? = null,
+    val isOrderTrap: Boolean = false,
     val timestampMs: Long = System.currentTimeMillis(),
 )
 
 data class GuideHint(
     val partId: String,
     val axis: PullAxis,
+    val isReassembly: Boolean = false,
     val timestampMs: Long = System.currentTimeMillis(),
 )
 
@@ -63,6 +77,11 @@ enum class LeftTab(val labelZh: String) {
     CHALLENGE("拆装挑战"),
 }
 
+enum class StageInteractionMode(val labelZh: String) {
+    ORBIT("旋转观察"),
+    DIRECT_PULL("直手抽榫"),
+}
+
 data class MortiseStudioUiState(
     val jointType: JointType = JointType.ZONGJIAO_CORNER,
     val params: JointParams = JointParams(),
@@ -73,18 +92,29 @@ data class MortiseStudioUiState(
     val explodeProgress: Float = 0.0f,
     val xrayMode: Boolean = false,
     val autoRotate: Boolean = false,
+    val showRuler: Boolean = true,
+    val interactionMode: StageInteractionMode = StageInteractionMode.ORBIT,
     val stageYawDeg: Float = 36f,
     val stagePitchDeg: Float = 24f,
     val leftTab: LeftTab = LeftTab.CATALOG,
     val selectedPartId: String? = null,
+    val challengeSession: ChallengeSessionState = ChallengeEngine.initialState(),
     val removedParts: Map<String, PullAxis> = emptyMap(),
     val attemptCount: Int = 0,
     val blockedCount: Int = 0,
     val challengeSolved: Boolean = false,
     val blockedFeedback: BlockedFeedback? = null,
     val activeHint: GuideHint? = null,
-    val statusBannerZh: String = "拖动爆炸滑块或切入拆装挑战，探索暗榫互锁奥秘。",
+    val liveDragPartId: String? = null,
+    val liveDragAxis: PullAxis? = null,
+    val liveDragOffsetMm: Float = 0f,
+    val tourActive: Boolean = false,
+    val tourStepIndex: Int = 0,
+    val tourCaptionZh: String? = null,
+    val statusBannerZh: String = "拖动爆炸滑块、点选「15秒导览」或切换「直手抽榫」体验三维防干涉。",
     val lastExport: ExportReport? = null,
+    val lastImportMessageZh: String? = null,
+    val lastImportSuccess: Boolean = true,
 )
 
 /**
@@ -125,6 +155,7 @@ object MortiseStudioStore {
             val assembly = MortiseJointFactory.generate(type, cur.params)
             val eval = MechanicsEvaluator.evaluate(assembly)
             val plan = InterferenceEngine.solveDisassembly(assembly).orEmpty()
+            val freshSession = ChallengeEngine.initialState()
             cur.copy(
                 jointType = type,
                 assembly = assembly,
@@ -133,12 +164,16 @@ object MortiseStudioStore {
                 meshRevision = cur.meshRevision + 1L,
                 explodeProgress = 0.0f,
                 selectedPartId = assembly.parts.firstOrNull()?.id,
+                challengeSession = freshSession,
                 removedParts = emptyMap(),
                 attemptCount = 0,
                 blockedCount = 0,
                 challengeSolved = false,
                 blockedFeedback = null,
                 activeHint = null,
+                liveDragPartId = null,
+                liveDragAxis = null,
+                liveDragOffsetMm = 0f,
                 statusBannerZh = "已载入【${type.displayNameZh}】（${assembly.parts.size} 件 · ${assembly.totalTriangles} 三角面）",
             )
         }
@@ -159,6 +194,9 @@ object MortiseStudioStore {
                 solvePlan = plan,
                 meshRevision = cur.meshRevision + 1L,
                 blockedFeedback = null,
+                liveDragPartId = null,
+                liveDragAxis = null,
+                liveDragOffsetMm = 0f,
             )
         }
         logState("updateParams")
@@ -172,11 +210,18 @@ object MortiseStudioStore {
     fun setExplodeProgress(progress: Float) {
         val clamped = progress.coerceIn(0f, 1f)
         _state.update { cur ->
+            val resetRemoved = clamped > 0.02f && cur.leftTab == LeftTab.CATALOG
+            val nextSession = if (resetRemoved) ChallengeEngine.initialState() else cur.challengeSession
             cur.copy(
                 explodeProgress = clamped,
-                removedParts = if (clamped > 0.02f && cur.leftTab == LeftTab.CATALOG) emptyMap() else cur.removedParts,
+                challengeSession = nextSession,
+                removedParts = if (resetRemoved) emptyMap() else cur.removedParts,
+                challengeSolved = if (resetRemoved) false else cur.challengeSolved,
                 blockedFeedback = null,
                 activeHint = null,
+                liveDragPartId = null,
+                liveDragAxis = null,
+                liveDragOffsetMm = 0f,
             )
         }
     }
@@ -186,10 +231,63 @@ object MortiseStudioStore {
             val next = enabled ?: !cur.xrayMode
             cur.copy(
                 xrayMode = next,
-                statusBannerZh = if (next) "X 光剖切已开启：半透外壳 + 金线暗槽轮廓" else "已切回实体 PBR 木纹质感",
+                statusBannerZh = if (next) "X 光剖切已开启：半透木壳 + 分材色暗槽轮廓" else "已切回实体 PBR 木纹质感",
             )
         }
         logState("toggleXray")
+    }
+
+    fun toggleRuler(enabled: Boolean? = null) {
+        _state.update { cur ->
+            val next = enabled ?: !cur.showRuler
+            val b = cur.assembly.boundsMm
+            cur.copy(
+                showRuler = next,
+                statusBannerZh = if (next) {
+                    "3D 毫米标尺已开启：外廓 ${b.sizeX.toInt()}×${b.sizeY.toInt()}×${b.sizeZ.toInt()} mm"
+                } else {
+                    "3D 毫米标尺已隐藏"
+                },
+            )
+        }
+        logState("toggleRuler")
+    }
+
+    fun setInteractionMode(mode: StageInteractionMode) {
+        _state.update { cur ->
+            if (mode == StageInteractionMode.DIRECT_PULL) {
+                val defaultSel = pickSelectablePartId(cur)
+                cur.copy(
+                    interactionMode = mode,
+                    leftTab = LeftTab.CHALLENGE,
+                    explodeProgress = 0f,
+                    autoRotate = false,
+                    selectedPartId = defaultSel,
+                    liveDragPartId = null,
+                    liveDragAxis = null,
+                    liveDragOffsetMm = 0f,
+                    statusBannerZh = "直手抽榫：在中窗点选构件并沿轴拖动，顺轴滑出、错向零穿模回弹。",
+                )
+            } else {
+                cur.copy(
+                    interactionMode = mode,
+                    liveDragPartId = null,
+                    liveDragAxis = null,
+                    liveDragOffsetMm = 0f,
+                    statusBannerZh = "旋转观察：拖拽中窗 360° 绕看，可开启爆炸视图或分材色 X 光。",
+                )
+            }
+        }
+        logState("setInteractionMode(${mode.name})")
+    }
+
+    fun toggleInteractionMode() {
+        val next = if (_state.value.interactionMode == StageInteractionMode.ORBIT) {
+            StageInteractionMode.DIRECT_PULL
+        } else {
+            StageInteractionMode.ORBIT
+        }
+        setInteractionMode(next)
     }
 
     fun toggleAutoRotate(enabled: Boolean? = null) {
@@ -221,15 +319,22 @@ object MortiseStudioStore {
                     leftTab = tab,
                     explodeProgress = 0f,
                     autoRotate = false,
-                    selectedPartId = cur.selectedPartId ?: cur.assembly.parts.firstOrNull()?.id,
-                    statusBannerZh = "拆装挑战：选中构件并沿空间轴试抽，错向将被三维防干涉拦截。",
+                    selectedPartId = pickSelectablePartId(cur),
+                    statusBannerZh = if (cur.challengeSession.phase == ChallengePhase.REASSEMBLY) {
+                        "逆向重装：选中外部构件并沿推入轴装回原位（SAT 物理与防死锁校验）。"
+                    } else {
+                        "拆装挑战：选中构件并在中窗直拖或按六轴试抽，错向将被三维防干涉拦截。"
+                    },
                 )
             } else {
                 cur.copy(
                     leftTab = tab,
                     blockedFeedback = null,
                     activeHint = null,
-                    statusBannerZh = "图鉴浏览：拖动爆炸滑块或开启 X 光观察内部暗槽。",
+                    liveDragPartId = null,
+                    liveDragAxis = null,
+                    liveDragOffsetMm = 0f,
+                    statusBannerZh = "图鉴浏览：拖动爆炸滑块、开启 X 光或切入「直手抽榫」细查暗卯。",
                 )
             }
         }
@@ -239,154 +344,508 @@ object MortiseStudioStore {
     fun selectPart(partId: String) {
         _state.update { cur ->
             val part = cur.assembly.partById(partId) ?: return@update cur
+            val b = part.mesh.boundsMm
             cur.copy(
                 selectedPartId = partId,
                 blockedFeedback = null,
                 activeHint = null,
-                statusBannerZh = "已选中【${part.displayNameZh}】· ${part.roleZh}",
+                liveDragPartId = null,
+                liveDragAxis = null,
+                liveDragOffsetMm = 0f,
+                statusBannerZh = "已选中【${part.displayNameZh}】(${b.sizeX.toInt()}×${b.sizeY.toInt()}×${b.sizeZ.toInt()}mm)·${part.roleZh}",
+            )
+        }
+        logState("selectPart($partId)")
+    }
+
+    fun setLiveDragPreview(partId: String?, axis: PullAxis?, offsetMm: Float) {
+        _state.update { cur ->
+            cur.copy(
+                liveDragPartId = partId,
+                liveDragAxis = axis,
+                liveDragOffsetMm = offsetMm,
             )
         }
     }
 
+    /**
+     * Maps a 2D/3D view-space spatial drag gesture to the closest of the 6 principal joint axes
+     * using `SpatialDragAxisMapper` and commits a real SAT-verified pull or reassembly push.
+     */
+    fun commitDirectDragPull(dragX: Float, dragY: Float, dragZ: Float = 0f): PullAxis? {
+        val cur = _state.value
+        val projection = SpatialDragAxisMapper.projectViewDragToPullAxis(
+            dragX = dragX,
+            dragY = dragY,
+            stageYawDeg = cur.stageYawDeg,
+            stagePitchDeg = cur.stagePitchDeg,
+            dragZ = dragZ,
+            minDragMagnitude = 0.015f,
+            minAlignment = 0.35f,
+        ) ?: return null
+
+        val targetId = pickSelectablePartId(cur) ?: return null
+        setLiveDragPreview(null, null, 0f)
+        if (cur.challengeSession.phase == ChallengePhase.REASSEMBLY) {
+            attemptReassemble(targetId, projection.axis)
+        } else {
+            attemptPull(targetId, projection.axis)
+        }
+        Log.e(
+            TAG,
+            "DIRECT_DRAG part=$targetId axis=${projection.axis.code} align=${String.format(Locale.US, "%.2f", projection.alignment)} " +
+                "mag=${String.format(Locale.US, "%.3f", projection.dragMagnitude)}",
+        )
+        return projection.axis
+    }
+
     fun attemptPullSelected(axis: PullAxis) {
         val cur = _state.value
-        val partId = cur.selectedPartId ?: cur.assembly.parts.firstOrNull { it.id !in cur.removedParts }?.id ?: return
-        attemptPull(partId, axis)
+        val partId = pickSelectablePartId(cur) ?: return
+        if (cur.challengeSession.phase == ChallengePhase.REASSEMBLY) {
+            attemptReassemble(partId, axis)
+        } else {
+            attemptPull(partId, axis)
+        }
     }
 
     fun attemptPull(partId: String, axis: PullAxis) {
         _state.update { cur ->
-            if (cur.challengeSolved || cur.assembly.parts.size - cur.removedParts.size <= 1) {
+            if (cur.challengeSession.phase == ChallengePhase.REASSEMBLY) {
+                return@update applyReassembleInternal(cur, partId, axis)
+            }
+            if (cur.challengeSession.phase == ChallengePhase.DISASSEMBLY_COMPLETE ||
+                cur.challengeSession.phase == ChallengePhase.MASTER_COMPLETE ||
+                cur.assembly.parts.size - cur.removedParts.size <= 1
+            ) {
                 return@update cur.copy(
-                    statusBannerZh = "当前木构已全部解锁通关，点击「重置」可再战。",
+                    statusBannerZh = "拆解已通关！点击「开启逆向重装」挑战双阶段大师三星，或点击「重置」再战。",
                 )
             }
             val part = cur.assembly.partById(partId) ?: return@update cur
             if (partId in cur.removedParts) {
                 return@update cur.copy(statusBannerZh = "【${part.displayNameZh}】已抽出，请选择其余在位构件。")
             }
-            val activeOthers = cur.assembly.parts.filter { it.id != partId && it.id !in cur.removedParts }
-            if (activeOthers.isEmpty()) {
-                return@update cur.copy(
-                    challengeSolved = true,
-                    statusBannerZh = "当前木构已全部解锁通关，点击「重置」可再战。",
-                )
-            }
-            val maxDist = maxOf(
-                cur.assembly.boundsMm.sizeX,
-                cur.assembly.boundsMm.sizeY,
-                cur.assembly.boundsMm.sizeZ,
-            ) * 2.5f + 20f
 
-            val sweep = InterferenceEngine.checkAxialSweep(part, activeOthers, axis, maxDist)
-            if (sweep.canPullOut) {
-                val nextRemoved = cur.removedParts + (partId to axis)
-                val remaining = cur.assembly.parts.filter { it.id !in nextRemoved }
-                val solved = remaining.size <= 1
-                val nextSelected = if (solved) null else remaining.firstOrNull()?.id
-                val banner = if (solved) {
-                    "全部解锁通关！共尝试 ${cur.attemptCount + 1} 次，受阻 ${cur.blockedCount} 次。"
-                } else {
-                    "顺滑抽出【${part.displayNameZh}】（${axis.labelZh}），剩余 ${remaining.size} 件。"
+            val (nextSession, outcome) = ChallengeEngine.attemptDisassemble(
+                assembly = cur.assembly,
+                current = cur.challengeSession,
+                partId = partId,
+                axis = axis,
+            )
+            when (outcome) {
+                is ChallengeActionOutcome.Extracted -> {
+                    val remaining = cur.assembly.parts.filter { it.id !in nextSession.removedParts }
+                    val solved = nextSession.phase == ChallengePhase.DISASSEMBLY_COMPLETE
+                    val nextSelected = if (solved) null else remaining.firstOrNull()?.id
+                    val rating = nextSession.disassemblyRating
+                    val banner = if (solved && rating != null) {
+                        "拆解通关 ${"★".repeat(rating.stars)}【${rating.gradeZh}】！可一键开启「逆向重装」。"
+                    } else {
+                        "顺滑抽出【${part.displayNameZh}】（${axis.labelZh}），剩余 ${remaining.size} 件。"
+                    }
+                    cur.copy(
+                        leftTab = LeftTab.CHALLENGE,
+                        explodeProgress = 0f,
+                        challengeSession = nextSession,
+                        removedParts = nextSession.removedParts,
+                        attemptCount = nextSession.disassemblyAttempts + nextSession.reassemblyAttempts,
+                        blockedCount = nextSession.disassemblyBlocked + nextSession.reassemblyBlocked,
+                        challengeSolved = solved,
+                        selectedPartId = nextSelected,
+                        blockedFeedback = null,
+                        activeHint = null,
+                        liveDragPartId = null,
+                        liveDragAxis = null,
+                        liveDragOffsetMm = 0f,
+                        statusBannerZh = banner,
+                    )
                 }
-                cur.copy(
-                    leftTab = LeftTab.CHALLENGE,
-                    explodeProgress = 0f,
-                    removedParts = nextRemoved,
-                    attemptCount = cur.attemptCount + 1,
-                    challengeSolved = solved,
-                    selectedPartId = nextSelected,
-                    blockedFeedback = null,
-                    activeHint = null,
-                    statusBannerZh = banner,
-                )
-            } else {
-                val oppSweep = InterferenceEngine.checkAxialSweep(part, activeOthers, axis.opposite(), 4f)
-                val blockerName = sweep.blockedByPartId?.let { cur.assembly.partById(it)?.displayNameZh } ?: "相邻构件"
-                val playStr = String.format(Locale.US, "%.2f", sweep.freeTravelMm)
-                cur.copy(
-                    leftTab = LeftTab.CHALLENGE,
-                    explodeProgress = 0f,
-                    selectedPartId = partId,
-                    attemptCount = cur.attemptCount + 1,
-                    blockedCount = cur.blockedCount + 1,
-                    blockedFeedback = BlockedFeedback(
-                        partId = partId,
-                        partNameZh = part.displayNameZh,
-                        axis = axis,
-                        blockedByNameZh = blockerName,
-                        freeTravelMm = sweep.freeTravelMm,
-                        oppositeFreeTravelMm = oppSweep.freeTravelMm,
-                        contactRegionMm = sweep.contactRegionMm,
-                    ),
-                    activeHint = null,
-                    statusBannerZh = "干涉受阻：【${part.displayNameZh}】沿 ${axis.code} 被【$blockerName】锁死（微动 ${playStr}mm）",
-                )
+                is ChallengeActionOutcome.Blocked -> {
+                    val blockerName = outcome.blockerNameZh.ifBlank { "相邻构件" }
+                    val playStr = String.format(Locale.US, "%.2f", outcome.sweep.freeTravelMm)
+                    cur.copy(
+                        leftTab = LeftTab.CHALLENGE,
+                        explodeProgress = 0f,
+                        selectedPartId = partId,
+                        challengeSession = nextSession,
+                        attemptCount = nextSession.disassemblyAttempts + nextSession.reassemblyAttempts,
+                        blockedCount = nextSession.disassemblyBlocked + nextSession.reassemblyBlocked,
+                        blockedFeedback = BlockedFeedback(
+                            partId = partId,
+                            partNameZh = part.displayNameZh,
+                            axis = axis,
+                            blockedByNameZh = blockerName,
+                            freeTravelMm = outcome.sweep.freeTravelMm,
+                            oppositeFreeTravelMm = outcome.oppositeFreeTravelMm,
+                            contactRegionMm = outcome.sweep.contactRegionMm,
+                            contactCenterMm = outcome.sweep.contactCenterMm,
+                            contactNormal = outcome.sweep.contactNormal,
+                            contactExtentMm = outcome.sweep.contactExtentMm,
+                            isOrderTrap = outcome.isOrderTrap,
+                        ),
+                        activeHint = null,
+                        liveDragPartId = null,
+                        liveDragAxis = null,
+                        liveDragOffsetMm = 0f,
+                        statusBannerZh = "干涉受阻：【${part.displayNameZh}】沿 ${axis.code} 被【$blockerName】锁死（微动 ${playStr}mm）",
+                    )
+                }
+                else -> cur
             }
         }
         logState("attemptPull($partId,${axis.code})")
     }
 
+    fun startReassemblyChallenge() {
+        _state.update { cur ->
+            val nextSession = ChallengeEngine.startReassembly(cur.assembly, cur.challengeSession)
+            if (nextSession.phase != ChallengePhase.REASSEMBLY) {
+                return@update cur.copy(statusBannerZh = "请先完成当前木构拆解，再开启逆向重装挑战。")
+            }
+            val firstOutside = nextSession.disassemblyHistory.lastOrNull()?.partId
+                ?: nextSession.removedParts.keys.firstOrNull()
+            cur.copy(
+                leftTab = LeftTab.CHALLENGE,
+                explodeProgress = 0f,
+                challengeSession = nextSession,
+                removedParts = nextSession.removedParts,
+                challengeSolved = false,
+                selectedPartId = firstOutside,
+                blockedFeedback = null,
+                activeHint = null,
+                liveDragPartId = null,
+                liveDragAxis = null,
+                liveDragOffsetMm = 0f,
+                statusBannerZh = "逆向重装已开启：选中外部构件，沿推入轴逐件归位（共 ${nextSession.removedParts.size} 件）。",
+            )
+        }
+        logState("startReassembly")
+    }
+
+    fun attemptReassemble(partId: String, insertAxis: PullAxis) {
+        _state.update { cur -> applyReassembleInternal(cur, partId, insertAxis) }
+        logState("attemptReassemble($partId,${insertAxis.code})")
+    }
+
+    private fun applyReassembleInternal(
+        cur: MortiseStudioUiState,
+        partId: String,
+        insertAxis: PullAxis,
+    ): MortiseStudioUiState {
+        if (cur.challengeSession.phase != ChallengePhase.REASSEMBLY) return cur
+        val part = cur.assembly.partById(partId) ?: return cur
+        if (partId !in cur.removedParts) {
+            return cur.copy(statusBannerZh = "【${part.displayNameZh}】已归位，请选择尚在外部的构件。")
+        }
+        val (nextSession, outcome) = ChallengeEngine.attemptReassemble(
+            assembly = cur.assembly,
+            current = cur.challengeSession,
+            partId = partId,
+            insertAxis = insertAxis,
+        )
+        return when (outcome) {
+            is ChallengeActionOutcome.Inserted -> {
+                val masterDone = nextSession.phase == ChallengePhase.MASTER_COMPLETE
+                val nextSelected = if (masterDone) {
+                    null
+                } else {
+                    ChallengeEngine.nextHint(cur.assembly, nextSession)?.first
+                        ?: nextSession.removedParts.keys.firstOrNull()
+                }
+                val rating = nextSession.masterRating
+                val banner = if (masterDone && rating != null) {
+                    "拆装全通 ${"★".repeat(rating.stars)}【${rating.gradeZh}】！${rating.summaryZh}"
+                } else {
+                    "严丝合缝装回【${part.displayNameZh}】（沿 ${insertAxis.code}），尚余 ${nextSession.removedParts.size} 件。"
+                }
+                cur.copy(
+                    leftTab = LeftTab.CHALLENGE,
+                    explodeProgress = 0f,
+                    challengeSession = nextSession,
+                    removedParts = nextSession.removedParts,
+                    attemptCount = nextSession.disassemblyAttempts + nextSession.reassemblyAttempts,
+                    blockedCount = nextSession.disassemblyBlocked + nextSession.reassemblyBlocked,
+                    challengeSolved = masterDone,
+                    selectedPartId = nextSelected,
+                    blockedFeedback = null,
+                    activeHint = null,
+                    liveDragPartId = null,
+                    liveDragAxis = null,
+                    liveDragOffsetMm = 0f,
+                    statusBannerZh = banner,
+                )
+            }
+            is ChallengeActionOutcome.Blocked -> {
+                val blockerName = outcome.blockerNameZh.ifBlank { if (outcome.isOrderTrap) "后续构件" else "已装构件" }
+                val banner = if (outcome.isOrderTrap) {
+                    "次序拦截：先装【${part.displayNameZh}】将锁死剩余构件，请先装回内层构件！"
+                } else {
+                    "推入受阻：【${part.displayNameZh}】沿 ${insertAxis.code} 被【$blockerName】挡住，请换推入方向。"
+                }
+                cur.copy(
+                    leftTab = LeftTab.CHALLENGE,
+                    explodeProgress = 0f,
+                    selectedPartId = partId,
+                    challengeSession = nextSession,
+                    attemptCount = nextSession.disassemblyAttempts + nextSession.reassemblyAttempts,
+                    blockedCount = nextSession.disassemblyBlocked + nextSession.reassemblyBlocked,
+                    blockedFeedback = BlockedFeedback(
+                        partId = partId,
+                        partNameZh = part.displayNameZh,
+                        axis = insertAxis,
+                        blockedByNameZh = blockerName,
+                        freeTravelMm = outcome.sweep.freeTravelMm,
+                        oppositeFreeTravelMm = outcome.oppositeFreeTravelMm,
+                        contactRegionMm = outcome.sweep.contactRegionMm,
+                        contactCenterMm = outcome.sweep.contactCenterMm,
+                        contactNormal = outcome.sweep.contactNormal,
+                        contactExtentMm = outcome.sweep.contactExtentMm,
+                        isOrderTrap = outcome.isOrderTrap,
+                    ),
+                    activeHint = null,
+                    liveDragPartId = null,
+                    liveDragAxis = null,
+                    liveDragOffsetMm = 0f,
+                    statusBannerZh = banner,
+                )
+            }
+            else -> cur
+        }
+    }
+
     fun requestSolverHint() {
         val cur = _state.value
-        val remaining = cur.assembly.parts.filter { it.id !in cur.removedParts }
-        if (remaining.size <= 1) {
-            setStatus("当前木构已全部解开，点击「还原合拢」可重新挑战。")
+        val hint = ChallengeEngine.nextHint(cur.assembly, cur.challengeSession)
+        if (hint == null) {
+            val msg = when (cur.challengeSession.phase) {
+                ChallengePhase.DISASSEMBLY_COMPLETE -> "拆解已通关！点击「开启逆向重装」继续挑战，或点「重置」。"
+                ChallengePhase.MASTER_COMPLETE -> "拆解与逆向重装均已通关！点击「重置」可再战。"
+                else -> "当前无可单轴操作构件，请还原合拢重试。"
+            }
+            setStatus(msg)
             return
         }
-        for (part in remaining) {
-            val legal = InterferenceEngine.legalPullAxes(cur.assembly, part.id, cur.removedParts.keys)
-            if (legal.isNotEmpty()) {
-                val preferred = legal.maxByOrNull { it.toVec3f().dot(part.explodeDirection) } ?: legal.first()
-                _state.update {
-                    it.copy(
-                        leftTab = LeftTab.CHALLENGE,
-                        explodeProgress = 0f,
-                        selectedPartId = part.id,
-                        blockedFeedback = null,
-                        activeHint = GuideHint(part.id, preferred),
-                        statusBannerZh = "匠师提示：选中【${part.displayNameZh}】，沿空间翠绿箭头 ${preferred.labelZh} 抽出。",
-                    )
-                }
-                logState("hint(${part.id},${preferred.code})")
-                return
-            }
+        val (partId, axis) = hint
+        val part = cur.assembly.partById(partId) ?: return
+        val isReasm = cur.challengeSession.phase == ChallengePhase.REASSEMBLY
+        val nextSession = ChallengeEngine.recordHintUsed(cur.challengeSession)
+        _state.update {
+            it.copy(
+                leftTab = LeftTab.CHALLENGE,
+                explodeProgress = 0f,
+                challengeSession = nextSession,
+                selectedPartId = partId,
+                blockedFeedback = null,
+                activeHint = GuideHint(partId, axis, isReassembly = isReasm),
+                statusBannerZh = if (isReasm) {
+                    "重装提示：选中【${part.displayNameZh}】，沿翠绿箭头 ${axis.labelZh} 推回归位。"
+                } else {
+                    "匠师提示：选中【${part.displayNameZh}】，沿空间翠绿箭头 ${axis.labelZh} 抽出。"
+                },
+            )
         }
-        setStatus("当前无可单轴抽出构件，请还原合拢重试。")
+        logState("hint($partId,${axis.code})")
     }
 
     fun executeNextSolverStep() {
         val cur = _state.value
-        val remaining = cur.assembly.parts.filter { it.id !in cur.removedParts }
-        if (remaining.size <= 1) {
-            setStatus("当前木构已全部解锁通关，点击「重置」可再战。")
-            return
-        }
+        val isReasm = cur.challengeSession.phase == ChallengePhase.REASSEMBLY
         val hinted = cur.activeHint
-        if (hinted != null && hinted.partId !in cur.removedParts) {
-            attemptPull(hinted.partId, hinted.axis)
-            return
-        }
-        for (part in remaining) {
-            val legal = InterferenceEngine.legalPullAxes(cur.assembly, part.id, cur.removedParts.keys)
-            if (legal.isNotEmpty()) {
-                val preferred = legal.maxByOrNull { it.toVec3f().dot(part.explodeDirection) } ?: legal.first()
-                attemptPull(part.id, preferred)
+        if (hinted != null && hinted.isReassembly == isReasm) {
+            val valid = if (isReasm) hinted.partId in cur.removedParts else hinted.partId !in cur.removedParts
+            if (valid) {
+                if (isReasm) attemptReassemble(hinted.partId, hinted.axis) else attemptPull(hinted.partId, hinted.axis)
                 return
             }
         }
+        val next = ChallengeEngine.nextHint(cur.assembly, cur.challengeSession)
+        if (next == null) {
+            if (cur.challengeSession.phase == ChallengePhase.DISASSEMBLY_COMPLETE) {
+                setStatus("拆解已全部通关！可点击「开启逆向重装」或「重置」。")
+            } else {
+                setStatus("当前木构已全部通关，点击「重置」可再战。")
+            }
+            return
+        }
+        if (isReasm) attemptReassemble(next.first, next.second) else attemptPull(next.first, next.second)
+    }
+
+    fun importBlueprintJson(rawJson: String, sourceLabel: String = "剪贴板"): BlueprintImportResult {
+        val result = MortiseBlueprintImporter.importJson(rawJson)
+        when (result) {
+            is BlueprintImportResult.Success -> {
+                val bp = result.blueprint
+                val assembly = MortiseJointFactory.generate(bp.jointType, bp.params)
+                val eval = MechanicsEvaluator.evaluate(assembly)
+                val plan = InterferenceEngine.solveDisassembly(assembly).orEmpty()
+                val msg = "已从${sourceLabel}导入【${bp.displayNameZh}】（${bp.params.beamWidthMm.toInt()}mm / 公差 ${String.format(Locale.US, "%.2f", bp.params.toleranceMm)}mm）"
+                _state.update { cur ->
+                    cur.copy(
+                        jointType = bp.jointType,
+                        params = bp.params,
+                        assembly = assembly,
+                        evaluation = eval,
+                        solvePlan = plan,
+                        meshRevision = cur.meshRevision + 1L,
+                        explodeProgress = 0.0f,
+                        selectedPartId = assembly.parts.firstOrNull()?.id,
+                        challengeSession = ChallengeEngine.initialState(),
+                        removedParts = emptyMap(),
+                        attemptCount = 0,
+                        blockedCount = 0,
+                        challengeSolved = false,
+                        blockedFeedback = null,
+                        activeHint = null,
+                        liveDragPartId = null,
+                        liveDragAxis = null,
+                        liveDragOffsetMm = 0f,
+                        lastImportMessageZh = msg,
+                        lastImportSuccess = true,
+                        statusBannerZh = msg,
+                    )
+                }
+                Log.e(
+                    TAG,
+                    "IMPORT_BLUEPRINT ok=true source=$sourceLabel joint=${bp.jointType.id} " +
+                        "w=${bp.params.beamWidthMm} r=${bp.params.tenonLengthRatio} a=${bp.params.dovetailAngleDeg} t=${bp.params.toleranceMm}",
+                )
+            }
+            is BlueprintImportResult.Failure -> {
+                val msg = "蓝图导入失败（${result.code.name}）：${result.messageZh}"
+                _state.update { cur ->
+                    cur.copy(
+                        lastImportMessageZh = msg,
+                        lastImportSuccess = false,
+                        statusBannerZh = msg,
+                    )
+                }
+                Log.e(TAG, "IMPORT_BLUEPRINT ok=false source=$sourceLabel code=${result.code.name} msg=${result.messageZh}")
+            }
+        }
+        return result
+    }
+
+    fun importBlueprintPreset(presetId: String): BlueprintImportResult {
+        val preset = MortiseBlueprintPresets.all.firstOrNull { it.id == presetId }
+            ?: return importBlueprintJson("", "预设")
+        return importBlueprintJson(preset.json, "预设")
+    }
+
+    fun startQuickTour() {
+        _state.update { cur ->
+            cur.copy(
+                tourActive = true,
+                tourStepIndex = 0,
+                tourCaptionZh = "导览 1/4 · 错向零穿模拦截与精确 3D 接触环",
+            )
+        }
+        logState("tour_start")
+    }
+
+    fun stopQuickTour(finalBanner: String? = null) {
+        _state.update { cur ->
+            if (!cur.tourActive) return@update cur
+            cur.copy(
+                tourActive = false,
+                tourStepIndex = 0,
+                tourCaptionZh = null,
+                autoRotate = false,
+                statusBannerZh = finalBanner ?: "已停止导览，可随时切换「直手抽榫」或调参造物。",
+            )
+        }
+        logState("tour_stop")
+    }
+
+    /**
+     * Executes one discrete milestone of the 15-second judge guided tour using real engine calls.
+     */
+    fun applyTourStep(stepIndex: Int) {
+        when (stepIndex) {
+            1 -> {
+                selectJoint(JointType.ZONGJIAO_CORNER)
+                toggleXray(false)
+                toggleRuler(true)
+                setStageAngles(38f, 24f)
+                setInteractionMode(StageInteractionMode.DIRECT_PULL)
+                attemptPull("rail_x", PullAxis.POS_X)
+                _state.update {
+                    it.copy(
+                        tourActive = true,
+                        tourStepIndex = 1,
+                        tourCaptionZh = "导览 1/4 · 错向零穿模红闪与 3D 碰撞接触环",
+                    )
+                }
+            }
+            2 -> {
+                requestSolverHint()
+                _state.update {
+                    it.copy(
+                        tourActive = true,
+                        tourStepIndex = 2,
+                        tourCaptionZh = "导览 2/4 · 3D 翠绿引导箭头定位唯一黄铜钥匙柱",
+                    )
+                }
+            }
+            3 -> {
+                executeNextSolverStep()
+                _state.update {
+                    it.copy(
+                        tourActive = true,
+                        tourStepIndex = 3,
+                        tourCaptionZh = "导览 3/4 · 顺轴抽出锁芯，级联解锁暗榫",
+                    )
+                }
+            }
+            4 -> {
+                executeNextSolverStep()
+                _state.update {
+                    it.copy(
+                        tourActive = true,
+                        tourStepIndex = 3,
+                        tourCaptionZh = "导览 3/4 · 拆解通关，可继续逆向重装挑战",
+                    )
+                }
+            }
+            5 -> {
+                selectJoint(JointType.LUBAN_LOCK_6)
+                setLeftTab(LeftTab.CATALOG)
+                setInteractionMode(StageInteractionMode.ORBIT)
+                setStageAngles(34f, 22f)
+                toggleRuler(true)
+                setExplodeProgress(0.72f)
+                toggleXray(true)
+                toggleAutoRotate(true)
+                _state.update {
+                    it.copy(
+                        tourActive = true,
+                        tourStepIndex = 4,
+                        tourCaptionZh = "导览 4/4 · 六柱鲁班锁爆炸 + 分材色 X 光 + 3D 毫米标尺",
+                    )
+                }
+            }
+        }
+        logState("tour_step($stepIndex)")
     }
 
     fun resetAssemblyView() {
         _state.update { cur ->
             cur.copy(
                 explodeProgress = 0.0f,
+                challengeSession = ChallengeEngine.initialState(),
                 removedParts = emptyMap(),
                 attemptCount = 0,
                 blockedCount = 0,
                 challengeSolved = false,
                 blockedFeedback = null,
                 activeHint = null,
+                liveDragPartId = null,
+                liveDragAxis = null,
+                liveDragOffsetMm = 0f,
+                tourActive = false,
+                tourStepIndex = 0,
+                tourCaptionZh = null,
+                autoRotate = false,
                 stageYawDeg = 36f,
                 stagePitchDeg = 24f,
                 selectedPartId = cur.assembly.parts.lastOrNull()?.id,
@@ -394,6 +853,18 @@ object MortiseStudioStore {
             )
         }
         logState("resetAssemblyView")
+    }
+
+    private fun pickSelectablePartId(cur: MortiseStudioUiState): String? {
+        val sel = cur.selectedPartId
+        return if (cur.challengeSession.phase == ChallengePhase.REASSEMBLY) {
+            if (sel != null && sel in cur.removedParts) sel
+            else cur.challengeSession.disassemblyHistory.lastOrNull { it.partId in cur.removedParts }?.partId
+                ?: cur.removedParts.keys.firstOrNull()
+        } else {
+            if (sel != null && sel !in cur.removedParts && cur.assembly.partById(sel) != null) sel
+            else cur.assembly.parts.firstOrNull { it.id !in cur.removedParts }?.id
+        }
     }
 
     /**
@@ -498,7 +969,8 @@ object MortiseStudioStore {
             TAG,
             "STATE event=$event joint=${s.jointType.id} parts=${s.assembly.parts.size} " +
                 "tris=${s.assembly.totalTriangles} explode=${String.format(Locale.US, "%.2f", s.explodeProgress)} " +
-                "xray=${s.xrayMode} tab=${s.leftTab.name} removed=${s.removedParts.size} " +
+                "xray=${s.xrayMode} ruler=${s.showRuler} mode=${s.interactionMode.name} " +
+                "tab=${s.leftTab.name} phase=${s.challengeSession.phase.name} removed=${s.removedParts.size} " +
                 "blocked=${s.blockedFeedback?.partId ?: "none"} tol=${String.format(Locale.US, "%.2f", s.params.toleranceMm)} " +
                 "w=${String.format(Locale.US, "%.0f", s.params.beamWidthMm)}",
         )
@@ -534,6 +1006,25 @@ object MortiseStudioStore {
                         val on = intent.getBooleanExtra("enabled", false)
                         toggleXray(on)
                     }
+                    "ruler" -> {
+                        val on = intent.getBooleanExtra("enabled", true)
+                        toggleRuler(on)
+                    }
+                    "mode" -> {
+                        val m = intent.getStringExtra("mode") ?: return
+                        StageInteractionMode.entries.firstOrNull { it.name.equals(m, ignoreCase = true) }
+                            ?.let { setInteractionMode(it) }
+                    }
+                    "select_part" -> {
+                        val partId = intent.getStringExtra("part") ?: return
+                        selectPart(partId)
+                    }
+                    "drag_pull" -> {
+                        val dx = intent.getFloatExtra("dx", 0f)
+                        val dy = intent.getFloatExtra("dy", 0f)
+                        val dz = intent.getFloatExtra("dz", 0f)
+                        commitDirectDragPull(dx, dy, dz)
+                    }
                     "angle" -> {
                         val yaw = intent.getFloatExtra("yaw", 36f)
                         val pitch = intent.getFloatExtra("pitch", 24f)
@@ -545,6 +1036,29 @@ object MortiseStudioStore {
                         val axisCode = intent.getStringExtra("axis") ?: return
                         val axis = PullAxis.entries.firstOrNull { it.code == axisCode || it.name == axisCode } ?: return
                         attemptPull(partId, axis)
+                    }
+                    "start_reassembly" -> startReassemblyChallenge()
+                    "reassemble" -> {
+                        val partId = intent.getStringExtra("part") ?: return
+                        val axisCode = intent.getStringExtra("axis") ?: return
+                        val axis = PullAxis.entries.firstOrNull { it.code == axisCode || it.name == axisCode } ?: return
+                        attemptReassemble(partId, axis)
+                    }
+                    "import_preset" -> {
+                        val id = intent.getStringExtra("id") ?: return
+                        importBlueprintPreset(id)
+                    }
+                    "import_json" -> {
+                        val raw = intent.getStringExtra("json") ?: ""
+                        importBlueprintJson(raw, "指令")
+                    }
+                    "tour" -> {
+                        when (intent.getStringExtra("action")?.lowercase(Locale.US)) {
+                            "start" -> startQuickTour()
+                            "stop" -> stopQuickTour()
+                            "step" -> applyTourStep(intent.getIntExtra("step", 1))
+                            else -> startQuickTour()
+                        }
                     }
                     "tab" -> {
                         val tabName = intent.getStringExtra("tab") ?: return

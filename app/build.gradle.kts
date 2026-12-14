@@ -12,8 +12,8 @@ android {
         applicationId = "com.bykite.mortisespace"
         minSdk = 35
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
 
         vectorDrawables { useSupportLibrary = true }
         ndk { abiFilters.add("arm64-v8a") }
@@ -44,6 +44,11 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.all {
+            System.getProperty("mortise.benchmark.out")?.let { outPath ->
+                it.systemProperty("mortise.benchmark.out", outPath)
+            }
+        }
     }
 }
 

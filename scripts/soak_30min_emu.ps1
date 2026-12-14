@@ -125,12 +125,12 @@ $csvPath = Join-Path $OutDir "soak_heartbeat.csv"
 "sample,elapsed_s,wall_time,pid,total_pss_kb,total_pss_mib,joint,cycle,exports_so_far" | Out-File -Encoding utf8 $csvPath
 
 $joints = @(
-    @{ id = "zongjiao_corner"; blockedPart = "post_z"; blockedAxis = "+Z"; solveSteps = 2; w = 36.0; r = 0.85; a = 14.0; t = 0.20 },
-    @{ id = "dovetail";        blockedPart = "tail_board"; blockedAxis = "+X"; solveSteps = 1; w = 36.0; r = 1.15; a = 24.0; t = 0.20 },
+    @{ id = "zongjiao_corner"; blockedPart = "rail_x"; blockedAxis = "+X"; solveSteps = 2; w = 36.0; r = 0.85; a = 14.0; t = 0.20 },
+    @{ id = "dovetail";        blockedPart = "tail_board"; blockedAxis = "-X"; solveSteps = 1; w = 36.0; r = 1.15; a = 24.0; t = 0.20 },
     @{ id = "luban_lock_6";    blockedPart = "pillar_x1"; blockedAxis = "+X"; solveSteps = 2; w = 34.0; r = 0.85; a = 14.0; t = 0.15 },
-    @{ id = "wedged_scarf";    blockedPart = "right_beam"; blockedAxis = "+X"; solveSteps = 2; w = 36.0; r = 0.85; a = 14.0; t = 0.20 },
-    @{ id = "song_dougong";    blockedPart = "dou_base"; blockedAxis = "+Z"; solveSteps = 2; w = 38.0; r = 0.90; a = 15.0; t = 0.20 },
-    @{ id = "cross_half_lap";  blockedPart = "top_beam"; blockedAxis = "+X"; solveSteps = 1; w = 40.0; r = 0.95; a = 14.0; t = 0.00 },
+    @{ id = "wedged_scarf";    blockedPart = "left_beam"; blockedAxis = "-X"; solveSteps = 2; w = 36.0; r = 0.85; a = 14.0; t = 0.20 },
+    @{ id = "song_dougong";    blockedPart = "nidaogong"; blockedAxis = "+Y"; solveSteps = 2; w = 38.0; r = 0.90; a = 15.0; t = 0.20 },
+    @{ id = "cross_half_lap";  blockedPart = "upper_beam"; blockedAxis = "+X"; solveSteps = 1; w = 40.0; r = 0.95; a = 14.0; t = 0.00 },
     @{ id = "straight_tenon";  blockedPart = "rail"; blockedAxis = "-X"; solveSteps = 1; w = 32.0; r = 1.00; a = 14.0; t = 0.50 }
 )
 
@@ -192,7 +192,9 @@ while ($sw.Elapsed.TotalSeconds -lt $DurationSeconds) {
     Send-DebugCmd @("--es", "cmd", "explode", "--ef", "value", "0.0")
     Start-Sleep -Seconds 2
 
-    # 3. Challenge mode: wrong-axis blocked recoil -> hint jade arrow -> step_solve -> post-solve guard
+    # 3. Challenge mode: direct-pull blocked contact ring -> hint jade arrow -> step_solve -> reverse reassembly
+    Send-DebugCmd @("--es", "cmd", "mode", "--es", "mode", "DIRECT_PULL")
+    Send-DebugCmd @("--es", "cmd", "ruler", "--ez", "enabled", "$(if (($cycle % 2) -eq 0) { 'true' } else { 'false' })")
     Send-DebugCmd @("--es", "cmd", "pull", "--es", "part", $spec.blockedPart, "--es", "axis", $spec.blockedAxis)
     Start-Sleep -Seconds 2
     Send-DebugCmd @("--es", "cmd", "hint")
@@ -201,9 +203,18 @@ while ($sw.Elapsed.TotalSeconds -lt $DurationSeconds) {
         Send-DebugCmd @("--es", "cmd", "step_solve")
         Start-Sleep -Seconds 2
     }
-    # Verify post-solve guard on fully solved joints (1- or 2-step joints)
-    if ($spec.id -in @("dovetail", "wedged_scarf", "cross_half_lap", "straight_tenon")) {
-        Send-DebugCmd @("--es", "cmd", "pull", "--es", "part", $spec.blockedPart, "--es", "axis", $spec.blockedAxis)
+    # Verify reverse reassembly & master completion on fully solved joints
+    if ($spec.id -in @("zongjiao_corner", "dovetail", "wedged_scarf", "cross_half_lap", "straight_tenon")) {
+        Send-DebugCmd @("--es", "cmd", "start_reassembly")
+        Start-Sleep -Milliseconds 500
+        for ($s = 0; $s -lt $spec.solveSteps; $s++) {
+            Send-DebugCmd @("--es", "cmd", "step_solve")
+            Start-Sleep -Seconds 1
+        }
+    }
+    # Periodically exercise strict blueprint preset import
+    if (($cycle % 7) -eq 0) {
+        Send-DebugCmd @("--es", "cmd", "import_preset", "--es", "id", "zongjiao_corner")
         Start-Sleep -Seconds 1
     }
 
@@ -278,6 +289,9 @@ $requiredNeedles = @(
     "xray=true",
     "hint(",
     "blocked=",
+    "phase=REASSEMBLY",
+    "phase=MASTER_COMPLETE",
+    "IMPORT_BLUEPRINT ok=true",
     "EXPORT_ZIP",
     "public=Downloads/MortiseSpace/"
 )

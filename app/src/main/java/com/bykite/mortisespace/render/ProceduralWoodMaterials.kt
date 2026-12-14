@@ -56,6 +56,14 @@ object ProceduralMaterialLibrary {
         private set
     lateinit var interferenceBoxMaterial: UnlitMaterial
         private set
+    lateinit var contactRingMaterial: UnlitMaterial
+        private set
+    lateinit var contactPatchMaterial: UnlitMaterial
+        private set
+    lateinit var rulerRailMaterial: UnlitMaterial
+        private set
+    lateinit var rulerTickMaterial: UnlitMaterial
+        private set
     lateinit var plinthWoodMaterial: PhysicallyBasedMaterial
         private set
     lateinit var plinthBrassRingMaterial: PhysicallyBasedMaterial
@@ -97,9 +105,9 @@ object ProceduralMaterialLibrary {
             selectedMaterials[species] = PhysicallyBasedMaterial.create(BlendingMode.OPAQUE).apply {
                 setBaseColor(tint)
                 setBaseColorTextureParameter(MaterialTextureParameter(tex, repeatSampler, 0))
-                setRoughness((rough - 0.08f).coerceAtLeast(0.18f))
+                setRoughness((rough - 0.10f).coerceAtLeast(0.16f))
                 setMetallic(metal)
-                setEmissiveColor(Color4(0.038f, 0.026f, 0.010f, 1.0f))
+                setEmissiveColor(Color4(0.085f, 0.062f, 0.022f, 1.0f))
                 setCullingMode(MaterialCullingMode.BACK)
                 toGlobal()
             }
@@ -168,10 +176,43 @@ object ProceduralMaterialLibrary {
         }
 
         interferenceBoxMaterial = UnlitMaterial.create(BlendingMode.TRANSPARENT).apply {
-            setBaseColor(Color4(0.98f, 0.22f, 0.15f, 0.62f))
-            setOpacity(0.62f)
+            setBaseColor(Color4(0.98f, 0.22f, 0.15f, 0.28f))
+            setOpacity(0.28f)
+            setPolygonFillMode(PolygonFillMode.LINE)
             setDepthWrite(false)
             setDepthTest(false)
+            setCullingMode(MaterialCullingMode.NONE)
+            toGlobal()
+        }
+
+        contactRingMaterial = UnlitMaterial.create(BlendingMode.TRANSPARENT).apply {
+            setBaseColor(Color4(1.0f, 0.22f, 0.13f, 0.96f))
+            setOpacity(0.96f)
+            setDepthWrite(false)
+            setDepthTest(false)
+            setCullingMode(MaterialCullingMode.NONE)
+            toGlobal()
+        }
+
+        contactPatchMaterial = UnlitMaterial.create(BlendingMode.TRANSPARENT).apply {
+            setBaseColor(Color4(0.98f, 0.26f, 0.16f, 0.36f))
+            setOpacity(0.36f)
+            setDepthWrite(false)
+            setDepthTest(false)
+            setCullingMode(MaterialCullingMode.NONE)
+            toGlobal()
+        }
+
+        rulerRailMaterial = UnlitMaterial.create(BlendingMode.TRANSPARENT).apply {
+            setBaseColor(Color4(0.94f, 0.78f, 0.42f, 0.88f))
+            setOpacity(0.88f)
+            setDepthWrite(true)
+            setCullingMode(MaterialCullingMode.NONE)
+            toGlobal()
+        }
+
+        rulerTickMaterial = UnlitMaterial.create(BlendingMode.OPAQUE).apply {
+            setBaseColor(Color4(0.88f, 0.34f, 0.22f, 1.0f))
             setCullingMode(MaterialCullingMode.NONE)
             toGlobal()
         }
@@ -463,5 +504,79 @@ object MortiseMeshBridge {
             (b.halfExtent.z * scaleMetersPerMm).coerceAtLeast(0.002f),
         )
         return model to BoundingBox(center, halfExtent)
+    }
+
+    /**
+     * Generates a deterministic unit torus ring in the XY plane (normal along +Z) with outer diameter ~1.0.
+     * Pooled once with `.toGlobal()` and oriented to `SweepResult.contactNormal` on collision.
+     */
+    fun createContactRingMeshModel(
+        majorSegments: Int = 32,
+        minorSegments: Int = 10,
+        majorRadius: Float = 0.46f,
+        tubeRadius: Float = 0.068f,
+    ): Pair<MeshModel, BoundingBox> {
+        val positions = ArrayList<Vector3>(majorSegments * minorSegments)
+        val normals = ArrayList<Vector3>(majorSegments * minorSegments)
+        val uvs = ArrayList<Vector2>(majorSegments * minorSegments)
+        val indices = ArrayList<Int>(majorSegments * minorSegments * 6)
+
+        for (i in 0 until majorSegments) {
+            val u = (2.0 * PI * i / majorSegments).toFloat()
+            val cu = cos(u)
+            val su = sin(u)
+            for (j in 0 until minorSegments) {
+                val v = (2.0 * PI * j / minorSegments).toFloat()
+                val cv = cos(v)
+                val sv = sin(v)
+                val r = majorRadius + tubeRadius * cv
+                positions.add(Vector3(r * cu, r * su, tubeRadius * sv))
+                normals.add(Vector3(cv * cu, cv * su, sv))
+                uvs.add(Vector2(i.toFloat() / majorSegments, j.toFloat() / minorSegments))
+            }
+        }
+        for (i in 0 until majorSegments) {
+            val ni = (i + 1) % majorSegments
+            for (j in 0 until minorSegments) {
+                val nj = (j + 1) % minorSegments
+                val a = i * minorSegments + j
+                val b = ni * minorSegments + j
+                val c = ni * minorSegments + nj
+                val d = i * minorSegments + nj
+                indices.add(a); indices.add(b); indices.add(c)
+                indices.add(a); indices.add(c); indices.add(d)
+            }
+        }
+        val half = majorRadius + tubeRadius
+        return MeshModel(positions = positions, triangleIndices = indices, normals = normals, uv0 = uvs) to
+            BoundingBox(Vector3.ZERO, Vector3(half, half, tubeRadius))
+    }
+
+    /**
+     * Generates a thin circular contact patch in the XY plane (normal along +Z) with radius 0.44.
+     */
+    fun createContactPatchMeshModel(segments: Int = 28, radius: Float = 0.44f): Pair<MeshModel, BoundingBox> {
+        val positions = ArrayList<Vector3>(segments + 1)
+        val normals = ArrayList<Vector3>(segments + 1)
+        val uvs = ArrayList<Vector2>(segments + 1)
+        val indices = ArrayList<Int>(segments * 3)
+
+        positions.add(Vector3(0f, 0f, 0f))
+        normals.add(Vector3(0f, 0f, 1f))
+        uvs.add(Vector2(0.5f, 0.5f))
+        for (i in 0 until segments) {
+            val a = (2.0 * PI * i / segments).toFloat()
+            val cx = cos(a) * radius
+            val cy = sin(a) * radius
+            positions.add(Vector3(cx, cy, 0f))
+            normals.add(Vector3(0f, 0f, 1f))
+            uvs.add(Vector2(0.5f + 0.5f * cos(a), 0.5f + 0.5f * sin(a)))
+        }
+        for (i in 0 until segments) {
+            val next = if (i + 1 < segments) i + 2 else 1
+            indices.add(0); indices.add(i + 1); indices.add(next)
+        }
+        return MeshModel(positions = positions, triangleIndices = indices, normals = normals, uv0 = uvs) to
+            BoundingBox(Vector3.ZERO, Vector3(radius, radius, 0.01f))
     }
 }
