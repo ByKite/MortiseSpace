@@ -23,7 +23,7 @@ private val BENCH_W = 860.dp
 private val BENCH_H = 880.dp
 private val BENCH_D = 860.dp
 private val SIDE_PANEL_W = 450.dp
-private val SIDE_PANEL_H = 800.dp
+private val SIDE_PANEL_H = 840.dp
 
 fun mainApp(scope: SpatialAppScope) = with(scope) {
     // Center Volumetric Stage (declared in AndroidManifest.xml as id = "mortise_bench", style = 2)

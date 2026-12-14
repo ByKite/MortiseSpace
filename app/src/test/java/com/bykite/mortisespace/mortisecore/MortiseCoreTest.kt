@@ -450,4 +450,122 @@ class MortiseCoreTest {
             assertNotNull("Solver failed for $type", InterferenceEngine.solveDisassembly(assembly))
         }
     }
+
+    @Test
+    fun `31 solver replay succeeds step by step with SAT clearance for all 7 joints`() {
+        for (type in JointType.entries) {
+            val assembly = MortiseJointFactory.generate(type)
+            val plan = InterferenceEngine.solveDisassembly(assembly)
+            assertNotNull("Plan missing for $type", plan)
+            assertEquals("Plan length mismatch for $type", assembly.parts.size - 1, plan!!.size)
+            val removed = LinkedHashSet<String>()
+            for (step in plan) {
+                val part = assembly.partById(step.partId)
+                assertNotNull("Unknown part ${step.partId} in $type", part)
+                val others = assembly.parts.filter { it.id != step.partId && it.id !in removed }
+                val sweep = InterferenceEngine.checkAxialSweep(part!!, others, step.axis)
+                assertTrue(
+                    "Replay failed for $type step=${step.partId} axis=${step.axis.code}: blockedBy=${sweep.blockedByPartId}",
+                    sweep.canPullOut,
+                )
+                removed.add(step.partId)
+            }
+            assertEquals(1, assembly.parts.size - removed.size)
+        }
+    }
+
+    @Test
+    fun `32 all 7 joints remain watertight with zero overlap at min and max parameter corners`() {
+        val corners = listOf(
+            JointParams(
+                beamWidthMm = JointParams.MIN_BEAM_WIDTH_MM,
+                tenonLengthRatio = JointParams.MIN_TENON_RATIO,
+                dovetailAngleDeg = JointParams.MIN_DOVETAIL_DEG,
+                toleranceMm = JointParams.MIN_TOLERANCE_MM,
+            ),
+            JointParams(
+                beamWidthMm = JointParams.MAX_BEAM_WIDTH_MM,
+                tenonLengthRatio = JointParams.MAX_TENON_RATIO,
+                dovetailAngleDeg = JointParams.MAX_DOVETAIL_DEG,
+                toleranceMm = JointParams.MAX_TOLERANCE_MM,
+            ),
+        )
+        for (p in corners) {
+            for (type in JointType.entries) {
+                val assembly = MortiseJointFactory.generate(type, p)
+                assertTrue("Initial overlap in $type at $p", InterferenceEngine.findInitialOverlaps(assembly).isEmpty())
+                for (part in assembly.parts) {
+                    val report = MeshValidator.validate(part.mesh)
+                    assertTrue("Invalid manifold ${type.id}/${part.id} at $p: $report", report.isValidClosedManifold)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `33 all 7 joints export JSON blueprints with educational disclaimer and matching STL names`() {
+        for (type in JointType.entries) {
+            val assembly = MortiseJointFactory.generate(type)
+            val json = MortiseExporter.exportBlueprintJson(assembly)
+            assertTrue("Missing schema in ${type.id}", json.contains("\"schema\": \"mortise.v1\""))
+            assertTrue("Missing units in ${type.id}", json.contains("\"units\": \"mm\""))
+            assertTrue("Missing 教学简化模型 in ${type.id}", json.contains("\"modelTag\": \"教学简化模型\""))
+            for (part in assembly.parts) {
+                assertTrue("Missing STL ref for ${part.id}", json.contains("${type.id}_${part.id}.stl"))
+            }
+        }
+    }
+
+    @Test
+    fun `34 blocked pull attempts across all 7 joints report blocker part and contact region`() {
+        val blockedCases = listOf(
+            Triple(JointType.STRAIGHT_TENON, "rail", PullAxis.NEG_X),
+            Triple(JointType.DOVETAIL, "tail_board", PullAxis.NEG_X),
+            Triple(JointType.CROSS_HALF_LAP, "upper_beam", PullAxis.POS_X),
+            Triple(JointType.ZONGJIAO_CORNER, "leg_y", PullAxis.POS_Y),
+            Triple(JointType.LUBAN_LOCK_6, "pillar_x1", PullAxis.POS_X),
+            Triple(JointType.WEDGED_SCARF, "left_beam", PullAxis.NEG_X),
+            Triple(JointType.SONG_DOUGONG, "nidaogong", PullAxis.POS_Y),
+        )
+        for ((type, partId, axis) in blockedCases) {
+            val assembly = MortiseJointFactory.generate(type)
+            val part = assembly.partById(partId)!!
+            val others = assembly.parts.filter { it.id != partId }
+            val sweep = InterferenceEngine.checkAxialSweep(part, others, axis)
+            assertFalse("Expected $type/$partId along $axis to be blocked", sweep.canPullOut)
+            assertNotNull("Expected blocker ID for $type/$partId", sweep.blockedByPartId)
+            assertTrue("freeTravelMm must be >= 0", sweep.freeTravelMm >= 0f && sweep.freeTravelMm.isFinite())
+            assertNotNull("Expected contactRegionMm for $type/$partId", sweep.contactRegionMm)
+        }
+    }
+
+    @Test
+    fun `35 mechanics evaluations for all 7 joints are bounded finite and carry educational label`() {
+        for (type in JointType.entries) {
+            val assembly = MortiseJointFactory.generate(type)
+            val eval = MechanicsEvaluator.evaluate(assembly)
+            assertEquals("教学简化模型", eval.modelTag)
+            assertTrue("Disclaimer must mention 非有限元", eval.disclaimerZh.contains("非有限元"))
+            assertTrue("Neck area > 0 for $type", eval.criticalNeckAreaMm2 > 0f && eval.criticalNeckAreaMm2.isFinite())
+            assertTrue("Bearing area > 0 for $type", eval.bearingAreaMm2 > 0f && eval.bearingAreaMm2.isFinite())
+            assertTrue("Shear ratio in (0,1]", eval.shearSectionRatio in 0.01f..1.0f)
+            assertTrue("Tensile score in (0,1]", eval.tensileRetentionScore in 0.01f..1.0f)
+            assertTrue("Craft advisory non-blank", eval.craftAdvisoryZh.isNotBlank())
+        }
+    }
+
+    @Test
+    fun `36 binary and ASCII STL exports agree on exact triangle counts across all 7 joints`() {
+        for (type in JointType.entries) {
+            val assembly = MortiseJointFactory.generate(type)
+            val asciiMap = MortiseExporter.exportAssemblyMultiPartAsciiStl(assembly)
+            for (part in assembly.parts) {
+                val ascii = asciiMap["${type.id}_${part.id}.stl"]!!
+                val asciiFacets = Regex("facet normal ").findAll(ascii).count()
+                val bin = MortiseExporter.exportPartBinaryStl(part)
+                assertEquals(part.mesh.triangleCount, asciiFacets)
+                assertEquals(84 + part.mesh.triangleCount * 50, bin.size)
+            }
+        }
+    }
 }

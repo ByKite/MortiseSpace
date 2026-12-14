@@ -80,6 +80,7 @@ private class BenchSceneRig(
     val stageRoot: Entity,
     val partSlots: List<PooledPartSlot>,
     val interferenceEntity: ModelEntity,
+    val guideArrowRoot: Entity,
     val plinthEntity: Entity,
     var appliedMeshRevision: Long = -1L,
 )
@@ -149,7 +150,8 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
             }
 
             val blockedActive = cur.blockedFeedback?.let { now - it.timestampMs < BLOCKED_FLASH_MS } == true
-            if (explodeMoving || slideMoving || cur.autoRotate || blockedActive) {
+            val hintActive = cur.activeHint != null
+            if (explodeMoving || slideMoving || cur.autoRotate || blockedActive || hintActive) {
                 animTickMs = now
                 delay(16L)
             } else {
@@ -223,18 +225,18 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                 }
                 content.addEntity(rimLight)
 
-                // Dark charred walnut + brass inlay craft plinth floating under the sculpture
+                // Dark charred walnut + brass inlay craft plinth floating cleanly under the sculpture
                 val plinthGroup = Entity().apply {
                     setName("craft_plinth")
-                    components.set(TransformComponent(Vector3(0f, -0.255f, 0f), Quat.identity(), Vector3.ONE))
+                    components.set(TransformComponent(Vector3(0f, -0.232f, 0f), Quat.identity(), Vector3.ONE))
                 }
                 // SDK 6.3.4 verified signature: createCylinder(height, radius)
-                val plinthWoodMesh = MeshResource.createCylinder(0.016f, 0.215f).apply { toGlobal() }
+                val plinthWoodMesh = MeshResource.createCylinder(0.016f, 0.242f).apply { toGlobal() }
                 val plinthWoodEntity = ModelEntity(plinthWoodMesh, ProceduralMaterialLibrary.plinthWoodMaterial).apply {
                     setName("plinth_disc")
                     components.set(TransformComponent(Vector3(0f, 0.002f, 0f), Quat.identity(), Vector3.ONE))
                 }
-                val plinthRimMesh = MeshResource.createCylinder(0.010f, 0.224f).apply { toGlobal() }
+                val plinthRimMesh = MeshResource.createCylinder(0.010f, 0.254f).apply { toGlobal() }
                 val plinthRimEntity = ModelEntity(plinthRimMesh, ProceduralMaterialLibrary.plinthBrassRingMaterial).apply {
                     setName("plinth_brass_rim")
                     components.set(TransformComponent(Vector3(0f, -0.002f, 0f), Quat.identity(), Vector3.ONE))
@@ -243,10 +245,10 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                 plinthGroup.addChild(plinthRimEntity)
                 content.addEntity(plinthGroup)
 
-                // Stage root hosting pooled mortise timber parts + X-ray wireframes + interference box
+                // Stage root hosting pooled mortise timber parts + X-ray wireframes + interference + guide arrow
                 val stageRoot = Entity().apply {
                     setName("mortise_stage_root")
-                    components.set(TransformComponent(Vector3(0f, 0.015f, 0f), Quat.identity(), Vector3.ONE))
+                    components.set(TransformComponent(Vector3(0f, 0.008f, 0f), Quat.identity(), Vector3.ONE))
                 }
                 content.addEntity(stageRoot)
 
@@ -294,10 +296,31 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                 }
                 stageRoot.addChild(interferenceEntity)
 
+                // 3D Spatial Jade Guide Arrow (aligned along local +Y; rotated to PullAxis on Hint)
+                val guideArrowRoot = Entity().apply {
+                    setName("guide_arrow_root")
+                    enabled = false
+                    components.set(TransformComponent(Vector3.ZERO, Quat.identity(), Vector3.ONE))
+                }
+                val shaftMesh = MeshResource.createCylinder(0.088f, 0.009f).apply { toGlobal() }
+                val shaftEntity = ModelEntity(shaftMesh, ProceduralMaterialLibrary.guideArrowMaterial).apply {
+                    setName("guide_arrow_shaft")
+                    components.set(TransformComponent(Vector3(0f, 0.044f, 0f), Quat.identity(), Vector3.ONE))
+                }
+                val headMesh = MeshResource.createCone(0.046f, 0.024f).apply { toGlobal() }
+                val headEntity = ModelEntity(headMesh, ProceduralMaterialLibrary.guideArrowMaterial).apply {
+                    setName("guide_arrow_head")
+                    components.set(TransformComponent(Vector3(0f, 0.106f, 0f), Quat.identity(), Vector3.ONE))
+                }
+                guideArrowRoot.addChild(shaftEntity)
+                guideArrowRoot.addChild(headEntity)
+                stageRoot.addChild(guideArrowRoot)
+
                 val rig = BenchSceneRig(
                     stageRoot = stageRoot,
                     partSlots = slots,
                     interferenceEntity = interferenceEntity,
+                    guideArrowRoot = guideArrowRoot,
                     plinthEntity = plinthGroup,
                 )
                 syncRigToState(rig, MortiseStudioStore.state.value, animExplode, removedProgress, System.currentTimeMillis())
@@ -537,6 +560,34 @@ private fun syncRigToState(
     } else {
         rig.interferenceEntity.enabled = false
     }
+
+    // 5. 3D Spatial Jade Guide Arrow for Solver Hint
+    val hint = state.activeHint
+    val hintPart = hint?.let { assembly.partById(it.partId) }
+    if (hint != null && hintPart != null && hint.partId !in state.removedParts) {
+        val b = hintPart.mesh.boundsMm
+        val axis = hint.axis
+        val bobM = 0.014f + 0.010f * sin(((nowMs - hint.timestampMs) / 360f) * PI.toFloat())
+        val baseX = (if (axis.dx > 0f) b.maxX else if (axis.dx < 0f) b.minX else b.center.x) * scale + axis.dx * bobM
+        val baseY = (if (axis.dy > 0f) b.maxY else if (axis.dy < 0f) b.minY else b.center.y) * scale + axis.dy * bobM
+        val baseZ = (if (axis.dz > 0f) b.maxZ else if (axis.dz < 0f) b.minZ else b.center.z) * scale + axis.dz * bobM
+        rig.guideArrowRoot.enabled = true
+        rig.guideArrowRoot.components[TransformComponent::class.java]?.apply {
+            setPosition(Vector3(baseX, baseY, baseZ))
+            setQuaternion(quatAlignPlusYToAxis(axis))
+        }
+    } else {
+        rig.guideArrowRoot.enabled = false
+    }
+}
+
+private fun quatAlignPlusYToAxis(axis: com.bykite.mortisespace.mortisecore.PullAxis): Quat = when (axis) {
+    com.bykite.mortisespace.mortisecore.PullAxis.POS_Y -> Quat.identity()
+    com.bykite.mortisespace.mortisecore.PullAxis.NEG_Y -> quatFromAxisDeg(1f, 0f, 0f, 180f)
+    com.bykite.mortisespace.mortisecore.PullAxis.POS_X -> quatFromAxisDeg(0f, 0f, 1f, -90f)
+    com.bykite.mortisespace.mortisecore.PullAxis.NEG_X -> quatFromAxisDeg(0f, 0f, 1f, 90f)
+    com.bykite.mortisespace.mortisecore.PullAxis.POS_Z -> quatFromAxisDeg(1f, 0f, 0f, 90f)
+    com.bykite.mortisespace.mortisecore.PullAxis.NEG_Z -> quatFromAxisDeg(1f, 0f, 0f, -90f)
 }
 
 private fun quatFromAxisDeg(ax: Float, ay: Float, az: Float, deg: Float): Quat {

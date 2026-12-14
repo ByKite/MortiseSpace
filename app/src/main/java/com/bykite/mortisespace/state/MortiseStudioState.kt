@@ -34,6 +34,12 @@ data class BlockedFeedback(
     val timestampMs: Long = System.currentTimeMillis(),
 )
 
+data class GuideHint(
+    val partId: String,
+    val axis: PullAxis,
+    val timestampMs: Long = System.currentTimeMillis(),
+)
+
 data class ExportReport(
     val formatLabel: String,
     val fileCount: Int,
@@ -66,6 +72,7 @@ data class MortiseStudioUiState(
     val blockedCount: Int = 0,
     val challengeSolved: Boolean = false,
     val blockedFeedback: BlockedFeedback? = null,
+    val activeHint: GuideHint? = null,
     val statusBannerZh: String = "拖动爆炸滑块或切入拆装挑战，探索暗榫互锁奥秘。",
     val lastExport: ExportReport? = null,
 )
@@ -121,6 +128,7 @@ object MortiseStudioStore {
                 blockedCount = 0,
                 challengeSolved = false,
                 blockedFeedback = null,
+                activeHint = null,
                 statusBannerZh = "已载入【${type.displayNameZh}】（${assembly.parts.size} 件 · ${assembly.totalTriangles} 三角面）",
             )
         }
@@ -158,6 +166,7 @@ object MortiseStudioStore {
                 explodeProgress = clamped,
                 removedParts = if (clamped > 0.02f && cur.leftTab == LeftTab.CATALOG) emptyMap() else cur.removedParts,
                 blockedFeedback = null,
+                activeHint = null,
             )
         }
     }
@@ -209,6 +218,7 @@ object MortiseStudioStore {
                 cur.copy(
                     leftTab = tab,
                     blockedFeedback = null,
+                    activeHint = null,
                     statusBannerZh = "图鉴浏览：拖动爆炸滑块或开启 X 光观察内部暗槽。",
                 )
             }
@@ -222,6 +232,7 @@ object MortiseStudioStore {
             cur.copy(
                 selectedPartId = partId,
                 blockedFeedback = null,
+                activeHint = null,
                 statusBannerZh = "已选中【${part.displayNameZh}】· ${part.roleZh}",
             )
         }
@@ -265,6 +276,7 @@ object MortiseStudioStore {
                     challengeSolved = solved,
                     selectedPartId = nextSelected,
                     blockedFeedback = null,
+                    activeHint = null,
                     statusBannerZh = banner,
                 )
             } else {
@@ -284,6 +296,7 @@ object MortiseStudioStore {
                         freeTravelMm = sweep.freeTravelMm,
                         contactRegionMm = sweep.contactRegionMm,
                     ),
+                    activeHint = null,
                     statusBannerZh = "干涉受阻：【${part.displayNameZh}】沿 ${axis.code} 被【$blockerName】锁死（微动 ${playStr}mm）",
                 )
             }
@@ -304,15 +317,41 @@ object MortiseStudioStore {
                 val preferred = legal.maxByOrNull { it.toVec3f().dot(part.explodeDirection) } ?: legal.first()
                 _state.update {
                     it.copy(
+                        leftTab = LeftTab.CHALLENGE,
+                        explodeProgress = 0f,
                         selectedPartId = part.id,
                         blockedFeedback = null,
-                        statusBannerZh = "匠师提示：先选中【${part.displayNameZh}】，沿 ${preferred.labelZh} 抽出。",
+                        activeHint = GuideHint(part.id, preferred),
+                        statusBannerZh = "匠师提示：选中【${part.displayNameZh}】，沿空间翠绿箭头 ${preferred.labelZh} 抽出。",
                     )
                 }
+                logState("hint(${part.id},${preferred.code})")
                 return
             }
         }
         setStatus("当前无可单轴抽出构件，请还原合拢重试。")
+    }
+
+    fun executeNextSolverStep() {
+        val cur = _state.value
+        val remaining = cur.assembly.parts.filter { it.id !in cur.removedParts }
+        if (remaining.size <= 1) {
+            setStatus("当前木构已全部解锁通关，点击「重置」可再战。")
+            return
+        }
+        val hinted = cur.activeHint
+        if (hinted != null && hinted.partId !in cur.removedParts) {
+            attemptPull(hinted.partId, hinted.axis)
+            return
+        }
+        for (part in remaining) {
+            val legal = InterferenceEngine.legalPullAxes(cur.assembly, part.id, cur.removedParts.keys)
+            if (legal.isNotEmpty()) {
+                val preferred = legal.maxByOrNull { it.toVec3f().dot(part.explodeDirection) } ?: legal.first()
+                attemptPull(part.id, preferred)
+                return
+            }
+        }
     }
 
     fun resetAssemblyView() {
@@ -324,6 +363,7 @@ object MortiseStudioStore {
                 blockedCount = 0,
                 challengeSolved = false,
                 blockedFeedback = null,
+                activeHint = null,
                 stageYawDeg = 36f,
                 stagePitchDeg = 24f,
                 selectedPartId = cur.assembly.parts.lastOrNull()?.id,
@@ -437,6 +477,8 @@ object MortiseStudioStore {
                     }
                     "export_stl" -> exportMultiPartStl(context)
                     "export_json" -> exportBlueprintJson(context)
+                    "hint" -> requestSolverHint()
+                    "step_solve" -> executeNextSolverStep()
                     "reset" -> resetAssemblyView()
                     "status" -> logState("debug_status")
                 }

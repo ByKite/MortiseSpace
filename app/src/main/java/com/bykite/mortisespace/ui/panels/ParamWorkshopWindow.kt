@@ -53,10 +53,10 @@ fun ParamWorkshopWindow(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(26.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(MortisePalette.ParchmentBg)
-            .border(1.5.dp, MortisePalette.BorderStrong, RoundedCornerShape(26.dp))
-            .padding(20.dp),
+            .border(1.5.dp, MortisePalette.BorderStrong, RoundedCornerShape(24.dp))
+            .padding(16.dp),
     ) {
         // Header
         Row(
@@ -68,13 +68,13 @@ fun ParamWorkshopWindow(modifier: Modifier = Modifier) {
                 Text(
                     text = "参数工坊 · 造物与导出",
                     color = MortisePalette.WalnutInk,
-                    fontSize = 19.sp,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "实时重生成封闭流形网格 · ${state.assembly.totalTriangles} 三角面",
+                    text = "实时重生成封闭流形 · ${state.assembly.totalTriangles} 三角面",
                     color = MortisePalette.WalnutMuted,
-                    fontSize = 12.sp,
+                    fontSize = 11.5.sp,
                 )
             }
             Box(
@@ -83,34 +83,34 @@ fun ParamWorkshopWindow(modifier: Modifier = Modifier) {
                     .clip(RoundedCornerShape(10.dp))
                     .background(MortisePalette.ParchmentInset)
                     .clickable { MortiseStudioStore.resetParams() }
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                    .padding(horizontal = 11.dp, vertical = 6.dp),
             ) {
                 Text(
                     text = "恢复默认",
                     color = MortisePalette.WalnutInk,
-                    fontSize = 12.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
 
         Column(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(scroll),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
         ) {
-            // Section 1: Parametric sliders
+            // Section 1: Parametric sliders + 3 one-tap tolerance presets
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .background(MortisePalette.ParchmentElevated)
-                    .border(1.dp, MortisePalette.BorderWarm, RoundedCornerShape(16.dp))
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .border(1.dp, MortisePalette.BorderWarm, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 ParamSliderRow(
                     title = "木料截面宽度",
@@ -147,17 +147,49 @@ fun ParamWorkshopWindow(modifier: Modifier = Modifier) {
                     semanticId = "slider_tolerance",
                     onChange = { v -> MortiseStudioStore.updateParams { it.copy(toleranceMm = v) } },
                 )
+
+                // Quick tolerance preset pills
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    val presets = listOf(
+                        Triple("紧配 0.00", 0.00f, "preset_tol_00"),
+                        Triple("FDM打印 0.20", 0.20f, "preset_tol_20"),
+                        Triple("松动教学 0.50", 0.50f, "preset_tol_50"),
+                    )
+                    for ((label, tolVal, semId) in presets) {
+                        val isMatch = kotlin.math.abs(params.toleranceMm - tolVal) < 0.03f
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .semantics { contentDescription = semId }
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (isMatch) MortisePalette.WalnutInk else MortisePalette.ParchmentInset)
+                                .clickable { MortiseStudioStore.updateParams { it.copy(toleranceMm = tolVal) } }
+                                .padding(vertical = 5.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = label,
+                                color = if (isMatch) MortisePalette.ParchmentElevated else MortisePalette.WalnutSecondary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
+                }
             }
 
             // Section 2: Simplified educational mechanics evaluation (MANDATORY label: 教学简化模型)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .background(MortisePalette.ParchmentElevated)
-                    .border(1.dp, MortisePalette.BorderWarm, RoundedCornerShape(16.dp))
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .border(1.dp, MortisePalette.BorderWarm, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -167,7 +199,7 @@ fun ParamWorkshopWindow(modifier: Modifier = Modifier) {
                     Text(
                         text = "截面力学评估",
                         color = MortisePalette.WalnutInk,
-                        fontSize = 15.5.sp,
+                        fontSize = 14.5.sp,
                         fontWeight = FontWeight.Bold,
                     )
                     Box(
@@ -175,12 +207,12 @@ fun ParamWorkshopWindow(modifier: Modifier = Modifier) {
                             .clip(RoundedCornerShape(8.dp))
                             .background(MortisePalette.BrassSoft)
                             .border(1.dp, MortisePalette.BrassAccent, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
                     ) {
                         Text(
                             text = eval.modelTag,
                             color = MortisePalette.WalnutInk,
-                            fontSize = 11.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                         )
                     }
@@ -189,8 +221,8 @@ fun ParamWorkshopWindow(modifier: Modifier = Modifier) {
                 Text(
                     text = eval.disclaimerZh,
                     color = MortisePalette.WalnutMuted,
-                    fontSize = 11.5.sp,
-                    lineHeight = 16.sp,
+                    fontSize = 11.sp,
+                    lineHeight = 14.5.sp,
                 )
 
                 // Quantitative section readouts
@@ -224,67 +256,81 @@ fun ParamWorkshopWindow(modifier: Modifier = Modifier) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(9.dp))
                         .background(MortisePalette.ParchmentCard)
-                        .padding(10.dp),
+                        .padding(horizontal = 9.dp, vertical = 7.dp),
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = "公差配合：${eval.fitQualityZh}",
                             color = MortisePalette.WalnutInk,
-                            fontSize = 12.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
                             text = eval.craftAdvisoryZh,
                             color = MortisePalette.WalnutSecondary,
-                            fontSize = 12.sp,
-                            lineHeight = 17.sp,
+                            fontSize = 11.5.sp,
+                            lineHeight = 15.sp,
                         )
                     }
                 }
             }
 
             // Section 3: Multi-part STL & Open `.mortise.json` Export
+            val b = state.assembly.boundsMm
+            val dimText = "${b.sizeX.toInt()}×${b.sizeY.toInt()}×${b.sizeZ.toInt()} mm"
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .background(MortisePalette.ParchmentElevated)
-                    .border(1.dp, MortisePalette.BorderWarm, RoundedCornerShape(16.dp))
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .border(1.dp, MortisePalette.BorderWarm, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "实物 3D 打印与蓝图导出",
+                        color = MortisePalette.WalnutInk,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = dimText,
+                        color = MortisePalette.CinnabarSeal,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
                 Text(
-                    text = "实物 3D 打印与开放蓝图导出",
-                    color = MortisePalette.WalnutInk,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = "按当前毫米尺寸与 ${String.format(Locale.US, "%.2f", params.toleranceMm)} mm 公差输出各分件封闭流形，可直接切片打印。",
+                    text = "按当前尺寸与 ${String.format(Locale.US, "%.2f", params.toleranceMm)} mm 公差输出 ${state.assembly.parts.size} 件封闭流形。",
                     color = MortisePalette.WalnutMuted,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
+                    fontSize = 11.5.sp,
+                    lineHeight = 15.sp,
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .semantics { contentDescription = "btn_export_stl" }
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(11.dp))
                             .background(MortisePalette.CinnabarSeal)
                             .clickable { MortiseStudioStore.exportMultiPartStl(context) }
-                            .padding(vertical = 11.dp),
+                            .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = "导出多零件 .STL",
                             color = MortisePalette.ParchmentElevated,
-                            fontSize = 14.sp,
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
                         )
                     }
@@ -292,17 +338,17 @@ fun ParamWorkshopWindow(modifier: Modifier = Modifier) {
                         modifier = Modifier
                             .weight(1f)
                             .semantics { contentDescription = "btn_export_json" }
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(11.dp))
                             .background(MortisePalette.WalnutInk)
-                            .border(1.dp, MortisePalette.BrassAccent, RoundedCornerShape(12.dp))
+                            .border(1.dp, MortisePalette.BrassAccent, RoundedCornerShape(11.dp))
                             .clickable { MortiseStudioStore.exportBlueprintJson(context) }
-                            .padding(vertical = 11.dp),
+                            .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = "导出 .mortise.json",
                             color = MortisePalette.ParchmentElevated,
-                            fontSize = 14.sp,
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
                         )
                     }
@@ -312,24 +358,17 @@ fun ParamWorkshopWindow(modifier: Modifier = Modifier) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(9.dp))
                             .background(MortisePalette.JadeSoft)
-                            .border(1.dp, MortisePalette.JadeOk, RoundedCornerShape(10.dp))
-                            .padding(10.dp),
+                            .border(1.dp, MortisePalette.JadeOk, RoundedCornerShape(9.dp))
+                            .padding(horizontal = 9.dp, vertical = 6.dp),
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = rep.messageZh,
-                                color = MortisePalette.JadeOk,
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                text = rep.outputDirPath,
-                                color = MortisePalette.WalnutSecondary,
-                                fontSize = 10.5.sp,
-                            )
-                        }
+                        Text(
+                            text = rep.messageZh,
+                            color = MortisePalette.JadeOk,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
                     }
                 }
             }
@@ -346,7 +385,7 @@ private fun ParamSliderRow(
     semanticId: String,
     onChange: (Float) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -355,13 +394,13 @@ private fun ParamSliderRow(
             Text(
                 text = title,
                 color = MortisePalette.WalnutInk,
-                fontSize = 14.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
                 text = valueText,
                 color = MortisePalette.CinnabarSeal,
-                fontSize = 14.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
             )
         }
@@ -385,16 +424,15 @@ private fun MetricTile(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(9.dp))
             .background(MortisePalette.ParchmentCard)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 9.dp, vertical = 6.dp),
     ) {
-        Text(text = label, color = MortisePalette.WalnutMuted, fontSize = 11.5.sp)
-        Spacer(Modifier.height(2.dp))
+        Text(text = label, color = MortisePalette.WalnutMuted, fontSize = 11.sp)
         Text(
             text = value,
             color = MortisePalette.WalnutInk,
-            fontSize = 15.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
         )
     }
@@ -407,23 +445,23 @@ private fun RatioBar(
     barColor: Color,
 ) {
     val pct = (ratio.coerceIn(0f, 1f) * 100f).toInt()
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(text = label, color = MortisePalette.WalnutSecondary, fontSize = 12.5.sp)
+            Text(text = label, color = MortisePalette.WalnutSecondary, fontSize = 12.sp)
             Text(
                 text = "$pct%",
                 color = MortisePalette.WalnutInk,
-                fontSize = 12.5.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
             )
         }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(8.dp)
+                .height(7.dp)
                 .clip(RoundedCornerShape(4.dp))
                 .background(MortisePalette.ParchmentInset),
         ) {

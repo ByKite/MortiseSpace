@@ -59,6 +59,8 @@ object ProceduralMaterialLibrary {
         private set
     lateinit var plinthBrassRingMaterial: PhysicallyBasedMaterial
         private set
+    lateinit var guideArrowMaterial: PhysicallyBasedMaterial
+        private set
 
     @Synchronized
     fun ensureInitialized() {
@@ -172,6 +174,14 @@ object ProceduralMaterialLibrary {
             setBaseColor(Color4(0.84f, 0.67f, 0.34f, 1.0f))
             setRoughness(0.28f)
             setMetallic(0.88f)
+            toGlobal()
+        }
+
+        guideArrowMaterial = PhysicallyBasedMaterial.create(BlendingMode.OPAQUE).apply {
+            setBaseColor(Color4(0.16f, 0.78f, 0.58f, 1.0f))
+            setEmissiveColor(Color4(0.08f, 0.34f, 0.24f, 1.0f))
+            setRoughness(0.32f)
+            setMetallic(0.18f)
             toGlobal()
         }
 
@@ -371,12 +381,12 @@ object ProceduralMaterialLibrary {
  */
 object MortiseMeshBridge {
 
-    // Default tabletop scale: 1mm -> 2.1mm (0.0021m), so a 150mm timber joint renders ~31.5cm wide.
-    const val BASE_MM_TO_METERS = 0.0021f
+    // Default tabletop scale: 1mm -> 2.55mm (0.00255m), commanding museum presence in center volume.
+    const val BASE_MM_TO_METERS = 0.00255f
 
     fun displayScaleFor(assemblyBoundsMm: Aabb3f): Float {
         val maxSpan = maxOf(assemblyBoundsMm.sizeX, assemblyBoundsMm.sizeY, assemblyBoundsMm.sizeZ).coerceAtLeast(40f)
-        val desiredMaxM = 0.44f
+        val desiredMaxM = 0.54f
         return minOf(BASE_MM_TO_METERS, desiredMaxM / maxSpan)
     }
 

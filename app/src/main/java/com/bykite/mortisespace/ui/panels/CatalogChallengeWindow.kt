@@ -321,36 +321,43 @@ private fun ChallengeTabBody(state: com.bykite.mortisespace.state.MortiseStudioU
     val removedCount = state.removedParts.size
     val totalToRemove = (parts.size - 1).coerceAtLeast(1)
 
-    // Progress header card
+    // Progress header card with Hint / Step-Solve / Reset
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(MortisePalette.ParchmentElevated)
             .border(1.dp, MortisePalette.BorderWarm, RoundedCornerShape(14.dp))
-            .padding(12.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "当前机关：${state.jointType.displayNameZh}",
+                text = state.jointType.displayNameZh,
                 color = MortisePalette.WalnutInk,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                text = "已抽出 $removedCount / $totalToRemove 件 · 受阻 ${state.blockedCount} 次",
+                text = "已解 $removedCount/$totalToRemove · 受阻 ${state.blockedCount} 次",
                 color = MortisePalette.WalnutMuted,
-                fontSize = 12.sp,
+                fontSize = 11.5.sp,
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             SmallCraftButton(
                 label = "提示",
                 semanticId = "btn_challenge_hint",
                 accent = false,
                 onClick = { MortiseStudioStore.requestSolverHint() },
+            )
+            SmallCraftButton(
+                label = "示范",
+                semanticId = "btn_challenge_step",
+                accent = false,
+                jade = true,
+                onClick = { MortiseStudioStore.executeNextSolverStep() },
             )
             SmallCraftButton(
                 label = "重置",
@@ -361,88 +368,113 @@ private fun ChallengeTabBody(state: com.bykite.mortisespace.state.MortiseStudioU
         }
     }
 
-    // Step 1: Select a timber component
+    // Step 1: Compact 2-column timber component grid (fits all 6 Luban Lock bars without scrolling)
     Text(
-        text = "1. 选择在位木构件",
+        text = "1. 选择在位木构件（共 ${parts.size} 件）",
         color = MortisePalette.WalnutSecondary,
-        fontSize = 13.sp,
+        fontSize = 12.5.sp,
         fontWeight = FontWeight.SemiBold,
     )
 
-    for (part in parts) {
-        val isRemoved = part.id in state.removedParts
-        val isSelected = part.id == state.selectedPartId && !isRemoved
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { contentDescription = "part_select_${part.id}" }
-                .clip(RoundedCornerShape(12.dp))
-                .background(
-                    when {
-                        isRemoved -> MortisePalette.JadeSoft
-                        isSelected -> MortisePalette.ParchmentElevated
-                        else -> MortisePalette.ParchmentCard
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (rowParts in parts.chunked(2)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                for (part in rowParts) {
+                    val isRemoved = part.id in state.removedParts
+                    val isSelected = part.id == state.selectedPartId && !isRemoved
+                    val isHinted = state.activeHint?.partId == part.id && !isRemoved
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { contentDescription = "part_select_${part.id}" }
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                when {
+                                    isRemoved -> MortisePalette.JadeSoft
+                                    isHinted -> MortisePalette.JadeSoft
+                                    isSelected -> MortisePalette.ParchmentElevated
+                                    else -> MortisePalette.ParchmentCard
+                                }
+                            )
+                            .border(
+                                width = if (isSelected || isHinted) 2.dp else 1.dp,
+                                color = when {
+                                    isRemoved || isHinted -> MortisePalette.JadeOk
+                                    isSelected -> MortisePalette.CinnabarSeal
+                                    else -> MortisePalette.BorderWarm
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                            )
+                            .clickable(enabled = !isRemoved) { MortiseStudioStore.selectPart(part.id) }
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(12.dp)
+                                        .clip(CircleShape)
+                                        .background(MortisePalette.swatchFor(part.species))
+                                        .border(1.dp, MortisePalette.WalnutInk.copy(alpha = 0.3f), CircleShape),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = part.displayNameZh.substringAfter("·", part.displayNameZh),
+                                    color = MortisePalette.WalnutInk,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                            Text(
+                                text = when {
+                                    isRemoved -> "已解"
+                                    isHinted -> "推荐"
+                                    isSelected -> "选中"
+                                    else -> "在位"
+                                },
+                                color = when {
+                                    isRemoved || isHinted -> MortisePalette.JadeOk
+                                    isSelected -> MortisePalette.CinnabarSeal
+                                    else -> MortisePalette.WalnutMuted
+                                },
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            text = if (isRemoved) {
+                                "已沿 ${state.removedParts[part.id]?.code} 抽出"
+                            } else {
+                                part.species.displayNameZh
+                            },
+                            color = if (isRemoved) MortisePalette.JadeOk else MortisePalette.WalnutMuted,
+                            fontSize = 11.sp,
+                        )
                     }
-                )
-                .border(
-                    width = if (isSelected) 2.dp else 1.dp,
-                    color = when {
-                        isRemoved -> MortisePalette.JadeOk
-                        isSelected -> MortisePalette.CinnabarSeal
-                        else -> MortisePalette.BorderWarm
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                )
-                .clickable(enabled = !isRemoved) { MortiseStudioStore.selectPart(part.id) }
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(16.dp)
-                        .clip(CircleShape)
-                        .background(MortisePalette.swatchFor(part.species))
-                        .border(1.dp, MortisePalette.WalnutInk.copy(alpha = 0.3f), CircleShape),
-                )
-                Spacer(Modifier.width(10.dp))
-                Column {
-                    Text(
-                        text = part.displayNameZh,
-                        color = MortisePalette.WalnutInk,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = if (isRemoved) "已沿 ${state.removedParts[part.id]?.code} 抽出" else part.roleZh,
-                        color = if (isRemoved) MortisePalette.JadeOk else MortisePalette.WalnutMuted,
-                        fontSize = 11.5.sp,
-                    )
+                }
+                if (rowParts.size == 1) {
+                    Spacer(Modifier.weight(1f))
                 }
             }
-            Text(
-                text = when {
-                    isRemoved -> "已解"
-                    isSelected -> "选中"
-                    else -> "在位"
-                },
-                color = when {
-                    isRemoved -> MortisePalette.JadeOk
-                    isSelected -> MortisePalette.CinnabarSeal
-                    else -> MortisePalette.WalnutMuted
-                },
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
         }
     }
 
-    // Step 2: 6-axis physical pull test controls
+    // Step 2: 6-axis physical pull test controls (highlights hinted axis in jade)
     Text(
         text = "2. 沿三维轴向试抽（实时 SAT 防干涉校验）",
         color = MortisePalette.WalnutSecondary,
-        fontSize = 13.sp,
+        fontSize = 12.5.sp,
         fontWeight = FontWeight.SemiBold,
     )
 
@@ -451,21 +483,25 @@ private fun ChallengeTabBody(state: com.bykite.mortisespace.state.MortiseStudioU
         PullAxis.NEG_Y to PullAxis.POS_Y,
         PullAxis.NEG_Z to PullAxis.POS_Z,
     )
-    for ((neg, pos) in axisPairs) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            AxisPullButton(
-                axis = neg,
-                modifier = Modifier.weight(1f),
-                onClick = { MortiseStudioStore.attemptPullSelected(neg) },
-            )
-            AxisPullButton(
-                axis = pos,
-                modifier = Modifier.weight(1f),
-                onClick = { MortiseStudioStore.attemptPullSelected(pos) },
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((neg, pos) in axisPairs) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                AxisPullButton(
+                    axis = neg,
+                    highlighted = state.activeHint?.axis == neg,
+                    modifier = Modifier.weight(1f),
+                    onClick = { MortiseStudioStore.attemptPullSelected(neg) },
+                )
+                AxisPullButton(
+                    axis = pos,
+                    highlighted = state.activeHint?.axis == pos,
+                    modifier = Modifier.weight(1f),
+                    onClick = { MortiseStudioStore.attemptPullSelected(pos) },
+                )
+            }
         }
     }
 }
@@ -473,23 +509,26 @@ private fun ChallengeTabBody(state: com.bykite.mortisespace.state.MortiseStudioU
 @Composable
 private fun AxisPullButton(
     axis: PullAxis,
+    highlighted: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val bg = if (highlighted) MortisePalette.JadeOk else MortisePalette.WalnutInk
+    val border = if (highlighted) MortisePalette.ParchmentElevated else MortisePalette.BrassAccent.copy(alpha = 0.65f)
     Box(
         modifier = modifier
             .semantics { contentDescription = "btn_pull_${axis.name.lowercase()}" }
-            .clip(RoundedCornerShape(12.dp))
-            .background(MortisePalette.WalnutInk)
-            .border(1.dp, MortisePalette.BrassAccent.copy(alpha = 0.65f), RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(11.dp))
+            .background(bg)
+            .border(if (highlighted) 2.dp else 1.dp, border, RoundedCornerShape(11.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 11.dp),
+            .padding(vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = axis.labelZh,
+            text = if (highlighted) "★ ${axis.labelZh}" else axis.labelZh,
             color = MortisePalette.ParchmentElevated,
-            fontSize = 14.sp,
+            fontSize = 13.5.sp,
             fontWeight = FontWeight.SemiBold,
         )
     }
@@ -500,21 +539,28 @@ private fun SmallCraftButton(
     label: String,
     semanticId: String,
     accent: Boolean,
+    jade: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val bg = when {
+        accent -> MortisePalette.CinnabarSeal
+        jade -> MortisePalette.JadeOk
+        else -> MortisePalette.ParchmentInset
+    }
+    val fg = if (accent || jade) MortisePalette.ParchmentElevated else MortisePalette.WalnutInk
     Box(
         modifier = Modifier
             .semantics { contentDescription = semanticId }
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (accent) MortisePalette.CinnabarSeal else MortisePalette.ParchmentInset)
+            .clip(RoundedCornerShape(9.dp))
+            .background(bg)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            color = if (accent) MortisePalette.ParchmentElevated else MortisePalette.WalnutInk,
-            fontSize = 13.sp,
+            color = fg,
+            fontSize = 12.5.sp,
             fontWeight = FontWeight.SemiBold,
         )
     }
