@@ -248,11 +248,13 @@ class MortiseCoreV11Test {
 
     @Test fun storeDisassembleAndReverseReassembleFlow() {
         val store = com.bykite.mortisespace.state.MortiseStudioStore
+        // 1) Guided auto-step demonstration must NOT grant autonomous 3-star mastery (B5 fix)
         store.selectJoint(JointType.WEDGED_SCARF)
         store.executeNextSolverStep()
         store.executeNextSolverStep()
         assertEquals(ChallengePhase.DISASSEMBLY_COMPLETE, store.state.value.challengeSession.phase)
-        assertEquals(3, store.state.value.challengeSession.disassemblyRating?.stars)
+        assertEquals(0, store.state.value.challengeSession.disassemblyRating?.stars)
+        assertEquals(true, store.state.value.challengeSession.disassemblyRating?.guidedDemoUsed)
 
         store.startReassemblyChallenge()
         assertEquals(ChallengePhase.REASSEMBLY, store.state.value.challengeSession.phase)
@@ -262,7 +264,27 @@ class MortiseCoreV11Test {
         store.executeNextSolverStep()
         assertEquals(ChallengePhase.MASTER_COMPLETE, store.state.value.challengeSession.phase)
         assertTrue(store.state.value.removedParts.isEmpty())
+        assertEquals(0, store.state.value.challengeSession.masterRating?.stars)
+        assertEquals(true, store.state.value.challengeSession.masterRating?.guidedDemoUsed)
+
+        // 2) Autonomous zero-mistake manual disassembly + reverse reassembly earns full 3-star mastery
+        store.selectJoint(JointType.WEDGED_SCARF)
+        val plan = store.state.value.solvePlan
+        for (step in plan) {
+            store.attemptPull(step.partId, step.axis)
+        }
+        assertEquals(ChallengePhase.DISASSEMBLY_COMPLETE, store.state.value.challengeSession.phase)
+        assertEquals(3, store.state.value.challengeSession.disassemblyRating?.stars)
+        assertEquals(false, store.state.value.challengeSession.disassemblyRating?.guidedDemoUsed)
+
+        store.startReassemblyChallenge()
+        for (step in plan.reversed()) {
+            store.attemptReassemble(step.partId, step.axis.opposite())
+        }
+        assertEquals(ChallengePhase.MASTER_COMPLETE, store.state.value.challengeSession.phase)
+        assertTrue(store.state.value.removedParts.isEmpty())
         assertEquals(3, store.state.value.challengeSession.masterRating?.stars)
+        assertEquals(false, store.state.value.challengeSession.masterRating?.guidedDemoUsed)
     }
 
     @Test fun storeBlueprintImportAndInvalidRejection() {

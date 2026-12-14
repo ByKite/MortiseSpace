@@ -1,0 +1,12 @@
+{
+  "schema": "mortise.v1",
+  "units": "mm",
+  "jointType": "dovetail",
+  "displayNameZh": "高锁止厚壁 FDM 燕尾榫",
+  "params": {
+    "beamWidthMm": 36.0,
+    "tenonLengthRatio": 0.88,
+    "dovetailAngleDeg": 15.0,
+    "toleranceMm": 0.2
+  }
+}

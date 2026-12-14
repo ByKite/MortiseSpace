@@ -19,11 +19,11 @@ const val WINDOW_BENCH_ID = "mortise_bench"
 const val WINDOW_CATALOG_ID = "catalog_challenge"
 const val WINDOW_WORKSHOP_ID = "param_workshop"
 
-private val BENCH_W = 860.dp
+private val BENCH_W = 900.dp
 private val BENCH_H = 880.dp
-private val BENCH_D = 860.dp
-private val SIDE_PANEL_W = 450.dp
-private val SIDE_PANEL_H = 840.dp
+private val BENCH_D = 900.dp
+private val SIDE_PANEL_W = 420.dp
+private val SIDE_PANEL_H = 820.dp
 
 fun mainApp(scope: SpatialAppScope) = with(scope) {
     // Center Volumetric Stage (declared in AndroidManifest.xml as id = "mortise_bench", style = 2)
@@ -39,7 +39,7 @@ fun mainApp(scope: SpatialAppScope) = with(scope) {
         }
     }
 
-    // Left Planar Window: Joint Catalog & Interactive Disassembly Challenge
+    // Left Planar Window: 识榫 (Catalog) / 解榫 (Challenge & Blind Exam) / 造榫 (Design Commissions)
     WindowContainer(
         id = WINDOW_CATALOG_ID,
         form = Form.Planar,
@@ -49,7 +49,7 @@ fun mainApp(scope: SpatialAppScope) = with(scope) {
         enableMaterialBackground = false,
         placement = {
             val anchor = containers.firstOrNull { it.id == WINDOW_BENCH_ID } ?: containers.firstOrNull()
-            if (anchor != null) Placement.left(anchor, 18.dp) else Placement.none()
+            if (anchor != null) Placement.left(anchor, 22.dp) else Placement.none()
         },
     ) {
         PicoTheme {
@@ -59,7 +59,7 @@ fun mainApp(scope: SpatialAppScope) = with(scope) {
         }
     }
 
-    // Right Planar Window: Parametric Workshop, Simplified Mechanics & Multi-Part STL Export
+    // Right Planar Window: Live Cross-Section, Parametric Controls, Mechanics & Manufacturing Export
     WindowContainer(
         id = WINDOW_WORKSHOP_ID,
         form = Form.Planar,
@@ -69,7 +69,7 @@ fun mainApp(scope: SpatialAppScope) = with(scope) {
         enableMaterialBackground = false,
         placement = {
             val anchor = containers.firstOrNull { it.id == WINDOW_BENCH_ID } ?: containers.firstOrNull()
-            if (anchor != null) Placement.right(anchor, 18.dp) else Placement.none()
+            if (anchor != null) Placement.right(anchor, 22.dp) else Placement.none()
         },
     ) {
         PicoTheme {

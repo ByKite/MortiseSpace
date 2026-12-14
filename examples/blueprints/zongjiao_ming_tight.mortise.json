@@ -1,0 +1,12 @@
+{
+  "schema": "mortise.v1",
+  "units": "mm",
+  "jointType": "zongjiao_corner",
+  "displayNameZh": "明式紧配粽角榫",
+  "params": {
+    "beamWidthMm": 42.0,
+    "tenonLengthRatio": 0.9,
+    "dovetailAngleDeg": 14.0,
+    "toleranceMm": 0.05
+  }
+}

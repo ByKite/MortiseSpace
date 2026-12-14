@@ -1,0 +1,12 @@
+{
+  "schema": "mortise.v1",
+  "units": "mm",
+  "jointType": "song_dougong",
+  "displayNameZh": "宋式微缩斗拱（正置散斗）",
+  "params": {
+    "beamWidthMm": 24.0,
+    "tenonLengthRatio": 0.9,
+    "dovetailAngleDeg": 14.0,
+    "toleranceMm": 0.2
+  }
+}

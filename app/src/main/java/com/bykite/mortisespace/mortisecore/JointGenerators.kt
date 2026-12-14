@@ -7,18 +7,30 @@ import kotlin.math.tan
 
 object MortiseJointFactory {
 
+    private data class BuiltJoint(
+        val parts: List<MortisePart>,
+        val effectiveDovetailAngleDeg: Float,
+        val minWallThicknessMm: Float,
+    )
+
     fun generate(type: JointType, rawParams: JointParams = JointParams()): MortiseAssembly {
         val params = rawParams.validated()
-        val (rawParts, effectiveAngleDeg) = when (type) {
-            JointType.STRAIGHT_TENON -> buildStraightTenon(params) to params.dovetailAngleDeg
+        val built = when (type) {
+            JointType.STRAIGHT_TENON -> buildStraightTenon(params)
             JointType.DOVETAIL -> buildHalfBlindDovetail(params)
-            JointType.CROSS_HALF_LAP -> buildCrossHalfLap(params) to params.dovetailAngleDeg
-            JointType.ZONGJIAO_CORNER -> buildZongjiaoCorner(params) to params.dovetailAngleDeg
-            JointType.LUBAN_LOCK_6 -> buildLubanLock6(params) to params.dovetailAngleDeg
-            JointType.WEDGED_SCARF -> buildWedgedScarf(params) to params.dovetailAngleDeg
-            JointType.SONG_DOUGONG -> buildSongDougong(params) to params.dovetailAngleDeg
+            JointType.CROSS_HALF_LAP -> buildCrossHalfLap(params)
+            JointType.ZONGJIAO_CORNER -> buildZongjiaoCorner(params)
+            JointType.LUBAN_LOCK_6 -> buildLubanLock6(params)
+            JointType.WEDGED_SCARF -> buildWedgedScarf(params)
+            JointType.SONG_DOUGONG -> buildSongDougong(params)
         }
-        return centerAssembly(type, params, rawParts, effectiveAngleDeg)
+        return centerAssembly(
+            type = type,
+            params = params,
+            parts = built.parts,
+            effectiveDovetailAngleDeg = built.effectiveDovetailAngleDeg,
+            minWallThicknessMm = built.minWallThicknessMm,
+        )
     }
 
     private fun centerAssembly(
@@ -26,6 +38,7 @@ object MortiseJointFactory {
         params: JointParams,
         parts: List<MortisePart>,
         effectiveDovetailAngleDeg: Float = params.dovetailAngleDeg,
+        minWallThicknessMm: Float = params.beamWidthMm * 0.16f,
     ): MortiseAssembly {
         var totalBounds = parts.first().mesh.boundsMm
         for (i in 1 until parts.size) {
@@ -40,6 +53,7 @@ object MortiseJointFactory {
             parts = centeredParts,
             boundsMm = centeredBounds,
             effectiveDovetailAngleDeg = effectiveDovetailAngleDeg,
+            minWallThicknessMm = minWallThicknessMm,
         )
     }
 
@@ -49,7 +63,7 @@ object MortiseJointFactory {
      * Supports both semi-blind mortise (tenonLengthRatio < 0.96) and through-mortise (>= 0.96).
      * Unique pull axis for rail: +X.
      */
-    private fun buildStraightTenon(params: JointParams): List<MortisePart> {
+    private fun buildStraightTenon(params: JointParams): BuiltJoint {
         val w = params.beamWidthMm
         val halfW = w * 0.5f
         val tol = params.toleranceMm
@@ -62,10 +76,10 @@ object MortiseJointFactory {
         val tenonHalfT = w * 0.18f
 
         // Post (立柱) with mortise cavity entering from +X face
+        val mortiseFloorX = (halfW - tenonLen).coerceIn(-halfW + w * 0.08f, halfW - w * 0.35f)
         val postXs = if (isThrough) {
             floatArrayOf(-halfW, halfW)
         } else {
-            val mortiseFloorX = (halfW - tenonLen).coerceIn(-halfW + w * 0.12f, halfW - w * 0.35f)
             floatArrayOf(-halfW, mortiseFloorX, halfW)
         }
         val postYs = floatArrayOf(-postHalfH, -tenonHalfH, tenonHalfH, postHalfH)
@@ -86,7 +100,7 @@ object MortiseJointFactory {
         // Rail (横枨) with shoulder at +halfW + tol and tenon tongue extending into mortise
         val shoulderX = halfW + tol
         val tipX = if (isThrough) {
-            (halfW - tenonLen).coerceAtMost(-halfW - w * 0.08f)
+            (halfW - tenonLen).coerceAtMost(-halfW - w * 0.02f)
         } else {
             (postXs[1] + tol).coerceAtMost(shoulderX - w * 0.25f)
         }
@@ -110,8 +124,10 @@ object MortiseJointFactory {
             }
         }
 
+        val cheekWall = halfW - tenonHalfT
+        val minWall = if (isThrough) cheekWall else minOf(cheekWall, mortiseFloorX + halfW)
         val explodeDist = w * 1.45f
-        return listOf(
+        val parts = listOf(
             MortisePart(
                 id = "post",
                 displayNameZh = "黑胡桃·立柱",
@@ -135,6 +151,11 @@ object MortiseJointFactory {
                 colliders = railGrid.buildMergedColliders(),
             ),
         )
+        return BuiltJoint(
+            parts = parts,
+            effectiveDovetailAngleDeg = params.dovetailAngleDeg,
+            minWallThicknessMm = minWall.coerceAtLeast(1.0f),
+        )
     }
 
     /**
@@ -143,7 +164,7 @@ object MortiseJointFactory {
      * exact perpendicular tolerance clearance `tol / cos(theta)` and bottom blind cap.
      * Unique pull axis for tail board: +Z (blocked along -X by dovetail taper!).
      */
-    private fun buildHalfBlindDovetail(params: JointParams): Pair<List<MortisePart>, Float> {
+    private fun buildHalfBlindDovetail(params: JointParams): BuiltJoint {
         val w = params.beamWidthMm
         val tol = params.toleranceMm
         val boardThickZ = w
@@ -152,10 +173,6 @@ object MortiseJointFactory {
         val halfH = boardThickZ * 0.5f
         val capZ = boardThickZ * 0.24f
 
-        val angleRad = params.dovetailAngleDeg * (PI / 180.0)
-        val tanA = tan(angleRad).toFloat()
-        val cosA = cos(angleRad).toFloat()
-
         val normRatio = ((params.tenonLengthRatio - JointParams.MIN_TENON_RATIO) /
             (JointParams.MAX_TENON_RATIO - JointParams.MIN_TENON_RATIO)).coerceIn(0f, 1f)
         val tenonLen = w * (0.62f + 0.38f * normRatio)
@@ -163,17 +180,37 @@ object MortiseJointFactory {
         val shankLen = w * 1.45f
 
         val yNeck = boardWidthY * 0.17f
-        val cheekTolY = tol / cosA
-        val maxTipY = halfB - cheekTolY - w * 0.16f - tol * tanA
-        val yTip = (yNeck + tenonLen * tanA).coerceAtMost(maxTipY).coerceAtLeast(yNeck + 1.5f)
-        val actualSlope = (yTip - yNeck) / tenonLen
-        val effectiveAngleDeg = (kotlin.math.atan(actualSlope.toDouble()) * 180.0 / PI).toFloat()
+        val minSafeWall = w * 0.16f
+        val maxSocketTipY = (halfB - minSafeWall).toDouble()
+        val xSockMid = tenonLen + tol
+
+        val requestedRad = params.dovetailAngleDeg * (PI / 180.0)
+        fun socketTipY(thetaRad: Double): Double =
+            yNeck.toDouble() + tol.toDouble() / cos(thetaRad) + xSockMid.toDouble() * tan(thetaRad)
+
+        val effectiveAngleRad = if (socketTipY(requestedRad) <= maxSocketTipY) {
+            requestedRad
+        } else {
+            var lo = 0.0
+            var hi = requestedRad
+            repeat(48) {
+                val mid = 0.5 * (lo + hi)
+                if (socketTipY(mid) <= maxSocketTipY) lo = mid else hi = mid
+            }
+            lo
+        }
+        val effectiveAngleDeg = (effectiveAngleRad * 180.0 / PI).toFloat().coerceAtMost(params.dovetailAngleDeg)
+        val tanEff = tan(effectiveAngleRad).toFloat()
+        val cosEff = cos(effectiveAngleRad).toFloat()
+
+        // Exact parallel sloped cheeks with perpendicular clearance == tol
+        val cheekTolY = tol / cosEff
+        val yTip = yNeck + tenonLen * tanEff
+        val yNeckS = yNeck + cheekTolY
+        val yTipS = yNeckS + xSockMid * tanEff
+        val minWallThicknessMm = (halfB - yTipS).coerceAtLeast(0f)
 
         // Socket board (Black Walnut) on x in [0, socketLen]
-        val xSockMid = tenonLen + tol
-        val yNeckS = yNeck + cheekTolY
-        val yTipS = (yNeckS + xSockMid * actualSlope).coerceAtMost(halfB - w * 0.12f)
-
         val sockVerts = arrayOf(
             arrayOf(Vec2f(0f, -halfB), Vec2f(0f, -yNeckS), Vec2f(0f, yNeckS), Vec2f(0f, halfB)),
             arrayOf(Vec2f(xSockMid, -halfB), Vec2f(xSockMid, -yTipS), Vec2f(xSockMid, yTipS), Vec2f(xSockMid, halfB)),
@@ -225,7 +262,7 @@ object MortiseJointFactory {
         }
 
         val explodeDist = w * 1.45f
-        return listOf(
+        val parts = listOf(
             MortisePart(
                 id = "socket_board",
                 displayNameZh = "黑胡桃·燕尾卯板",
@@ -248,7 +285,12 @@ object MortiseJointFactory {
                 mesh = tailComplex.buildMesh(GrainAxis.X),
                 colliders = tailComplex.buildColliders(),
             ),
-        ) to effectiveAngleDeg
+        )
+        return BuiltJoint(
+            parts = parts,
+            effectiveDovetailAngleDeg = effectiveAngleDeg,
+            minWallThicknessMm = minWallThicknessMm,
+        )
     }
 
     /**
@@ -256,7 +298,7 @@ object MortiseJointFactory {
      * Two orthogonal flush-mating timbers notched at mid-span.
      * Unique pull axis for upper beam: +Y.
      */
-    private fun buildCrossHalfLap(params: JointParams): List<MortisePart> {
+    private fun buildCrossHalfLap(params: JointParams): BuiltJoint {
         val w = params.beamWidthMm
         val halfW = w * 0.5f
         val halfLen = w * 1.65f
@@ -293,8 +335,9 @@ object MortiseJointFactory {
             }
         }
 
+        val minWall = minOf(lowerSplitY + halfW, halfW - upperSplitY).coerceAtLeast(1.0f)
         val explodeDist = w * 1.35f
-        return listOf(
+        val parts = listOf(
             MortisePart(
                 id = "lower_beam",
                 displayNameZh = "黑胡桃·下横梁",
@@ -318,6 +361,11 @@ object MortiseJointFactory {
                 colliders = upperGrid.buildMergedColliders(),
             ),
         )
+        return BuiltJoint(
+            parts = parts,
+            effectiveDovetailAngleDeg = params.dovetailAngleDeg,
+            minWallThicknessMm = minWall,
+        )
     }
 
     /**
@@ -333,7 +381,7 @@ object MortiseJointFactory {
      *   Step 3: A remains.
      * Zero pinch edges even at toleranceMm = 0.0mm.
      */
-    private fun buildZongjiaoCorner(params: JointParams): List<MortisePart> {
+    private fun buildZongjiaoCorner(params: JointParams): BuiltJoint {
         val w = params.beamWidthMm
         val tol = params.toleranceMm
         val armLen = w * (1.45f + 0.65f * ((params.tenonLengthRatio - 0.45f) / 0.70f).coerceIn(0f, 1f))
@@ -396,8 +444,9 @@ object MortiseJointFactory {
         val gridB = ToleranceVoxelGridBuilder.buildPartGrid(coarseXs, coarseYs, coarseZs, ::ownerAt, ownerB, tol)
         val gridC = ToleranceVoxelGridBuilder.buildPartGrid(coarseXs, coarseYs, coarseZs, ::ownerAt, ownerC, tol)
 
+        val minWall = (minOf(s1, s2 - s1, w - s2) - tol).coerceAtLeast(1.0f)
         val explodeDist = w * 1.45f
-        return listOf(
+        val parts = listOf(
             MortisePart(
                 id = "leg_y",
                 displayNameZh = "黑胡桃·角立柱",
@@ -432,6 +481,11 @@ object MortiseJointFactory {
                 colliders = gridC.buildMergedColliders(),
             ),
         )
+        return BuiltJoint(
+            parts = parts,
+            effectiveDovetailAngleDeg = params.dovetailAngleDeg,
+            minWallThicknessMm = minWall,
+        )
     }
 
     /**
@@ -445,7 +499,7 @@ object MortiseJointFactory {
      *   Step 3: ONLY `pillar_x1` unlocks (-Z).
      *   Step 4-5: `pillar_z0` & `pillar_z1` unlock, leaving `pillar_y1`.
      */
-    private fun buildLubanLock6(params: JointParams): List<MortisePart> {
+    private fun buildLubanLock6(params: JointParams): BuiltJoint {
         val barWidth = params.beamWidthMm * 0.68f
         val unit = barWidth * 0.5f
         val tol = params.toleranceMm
@@ -548,7 +602,7 @@ object MortiseJointFactory {
             Spec(idPillarY1, "pillar_y1", "花梨木·前立柱", "末位母柱（稳固基准）", WoodSpecies.ROSEWOOD, GrainAxis.Y, Vec3f(0f, -0.35f, 1f).normalized(), 0.90f),
         )
 
-        return specs.map { spec ->
+        val parts = specs.map { spec ->
             val grid = ToleranceVoxelGridBuilder.buildPartGrid(coarse, coarse, coarse, ::ownerAt, spec.owner, tol)
             MortisePart(
                 id = spec.id,
@@ -562,6 +616,11 @@ object MortiseJointFactory {
                 colliders = grid.buildMergedColliders(),
             )
         }
+        return BuiltJoint(
+            parts = parts,
+            effectiveDovetailAngleDeg = params.dovetailAngleDeg,
+            minWallThicknessMm = (unit - tol).coerceAtLeast(1.0f),
+        )
     }
 
     /**
@@ -571,7 +630,7 @@ object MortiseJointFactory {
      * Step 1: ONLY `brass_wedge` pulls along ±Z (both timber beams have 0 legal axes!).
      * Step 2: Once `brass_wedge` leaves, `left_beam` unlocks uniquely along -X (and `right_beam` +X).
      */
-    private fun buildWedgedScarf(params: JointParams): List<MortisePart> {
+    private fun buildWedgedScarf(params: JointParams): BuiltJoint {
         val w = params.beamWidthMm
         val halfW = w * 0.5f
         val tol = params.toleranceMm
@@ -620,8 +679,9 @@ object MortiseJointFactory {
         val gridRight = ToleranceVoxelGridBuilder.buildPartGrid(coarseXs, coarseYs, coarseZs, ::ownerAt, ownerRight, tol)
         val gridPin = ToleranceVoxelGridBuilder.buildPartGrid(coarseXs, coarseYs, coarseZs, ::ownerAt, ownerPin, tol)
 
+        val minWall = (minOf(halfW - zTenon, halfW - yWall, yWall - yPin) - tol).coerceAtLeast(1.0f)
         val explodeDist = w * 1.45f
-        return listOf(
+        val parts = listOf(
             MortisePart(
                 id = "left_beam",
                 displayNameZh = "黑胡桃·左榫梁",
@@ -656,6 +716,11 @@ object MortiseJointFactory {
                 colliders = gridPin.buildMergedColliders(),
             ),
         )
+        return BuiltJoint(
+            parts = parts,
+            effectiveDovetailAngleDeg = params.dovetailAngleDeg,
+            minWallThicknessMm = minWall,
+        )
     }
 
     /**
@@ -666,7 +731,7 @@ object MortiseJointFactory {
      *   - `huagong` (Maple cantilevered Z-bracket arm bridging over nidaogong, unique +Y lift)
      *   - `sandou_l` & `sandou_r` (Brushed Brass left/right wing bearing blocks capping nidaogong pegs)
      */
-    private fun buildSongDougong(params: JointParams): List<MortisePart> {
+    private fun buildSongDougong(params: JointParams): BuiltJoint {
         val unit = params.beamWidthMm * 0.56f
         val tol = params.toleranceMm
         val wingStretch = 0.88f + 0.34f * ((params.tenonLengthRatio - 0.45f) / 0.70f).coerceIn(0f, 1f)
@@ -683,13 +748,14 @@ object MortiseJointFactory {
             unit * 1.5f + wingU,
             unit * 1.5f + wingU * 2f,
         )
-        // 6 Y intervals:
+        // 7 Y intervals:
         //   0: zuodou solid bottom floor (斗底)
         //   1: zuodou pedestal walls + nidaogong center blind mortise peg (斗心暗榫)
         //   2: zuodou 4 corner cradle ears + nidaogong lower spine + huagong cradle feet
         //   3: nidaogong upper wings + huagong cantilevered bridge
-        //   4: nidaogong wing-tip pegs + huagong upturned crowns + sandou cheeks
-        //   5: sandou top caps
+        //   4: nidaogong wing-tip pegs + huagong upturned crowns + sandou lower locating cheeks
+        //   5: sandou solid bearing seats (散斗斗底)
+        //   6: sandou upward-opening (+Y) U-shaped dou ears (散斗斗耳)
         val coarseYs = floatArrayOf(
             0f,
             unit * 0.55f,
@@ -698,6 +764,7 @@ object MortiseJointFactory {
             unit * 2.95f,
             unit * 3.70f,
             unit * 4.45f,
+            unit * 5.15f,
         )
         // 5 Z intervals: [back overhang, cradle back, center, cradle front, front overhang]
         val coarseZs = floatArrayOf(
@@ -737,16 +804,19 @@ object MortiseJointFactory {
                 if (iy == 4 && (iz == 0 || iz == 2 || iz == 4)) return ownerHua
             }
 
-            // 4. Left Sandou (左散斗): inverted-U bearing block capping left wing peg (0, 4, 2)
+            // 4. Left Sandou (左散斗): upright +Y open U-shaped bearing block (ears iy=6, seat iy=5,
+            //    lower locating cheeks iy=4 clamping left wing peg (0, 4, 2))
             if (ix == 0 && iz in 1..3) {
                 if (iy == 4 && (iz == 1 || iz == 3)) return ownerSandouL
                 if (iy == 5) return ownerSandouL
+                if (iy == 6 && (iz == 1 || iz == 3)) return ownerSandouL
             }
 
-            // 5. Right Sandou (右散斗): symmetrical bearing block capping right wing peg (6, 4, 2)
+            // 5. Right Sandou (右散斗): symmetrical upright +Y open U-shaped bearing block capping (6, 4, 2)
             if (ix == 6 && iz in 1..3) {
                 if (iy == 4 && (iz == 1 || iz == 3)) return ownerSandouR
                 if (iy == 5) return ownerSandouR
+                if (iy == 6 && (iz == 1 || iz == 3)) return ownerSandouR
             }
 
             return 0
@@ -759,7 +829,7 @@ object MortiseJointFactory {
         val gSandouL = ToleranceVoxelGridBuilder.buildPartGrid(coarseXs, coarseYs, coarseZs, ::ownerAt, ownerSandouL, tol)
         val gSandouR = ToleranceVoxelGridBuilder.buildPartGrid(coarseXs, coarseYs, coarseZs, ::ownerAt, ownerSandouR, tol)
 
-        return listOf(
+        val parts = listOf(
             MortisePart(
                 id = "zuodou",
                 displayNameZh = "黑胡桃·坐斗",
@@ -796,7 +866,7 @@ object MortiseJointFactory {
             MortisePart(
                 id = "sandou_l",
                 displayNameZh = "拉丝黄铜·左散斗",
-                roleZh = "左翼承斗（沿 +Y 向上卸出）",
+                roleZh = "左翼正置承斗（沿 +Y 向上卸出）",
                 species = WoodSpecies.BRUSHED_BRASS,
                 grainAxis = GrainAxis.Z,
                 explodeDirection = Vec3f(-0.45f, 1f, 0f).normalized(),
@@ -807,7 +877,7 @@ object MortiseJointFactory {
             MortisePart(
                 id = "sandou_r",
                 displayNameZh = "拉丝黄铜·右散斗",
-                roleZh = "右翼承斗（沿 +Y 向上卸出）",
+                roleZh = "右翼正置承斗（沿 +Y 向上卸出）",
                 species = WoodSpecies.BRUSHED_BRASS,
                 grainAxis = GrainAxis.Z,
                 explodeDirection = Vec3f(0.45f, 1f, 0f).normalized(),
@@ -815,6 +885,11 @@ object MortiseJointFactory {
                 mesh = gSandouR.buildMesh(GrainAxis.Z),
                 colliders = gSandouR.buildMergedColliders(),
             ),
+        )
+        return BuiltJoint(
+            parts = parts,
+            effectiveDovetailAngleDeg = params.dovetailAngleDeg,
+            minWallThicknessMm = (unit * 0.55f - tol).coerceAtLeast(1.0f),
         )
     }
 }

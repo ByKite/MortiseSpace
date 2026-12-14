@@ -8,9 +8,9 @@ import org.junit.Assert.assertEquals
 object MortiseKernelBenchmark {
     fun runAndFormatMarkdown(warmupRuns: Int, measuredRuns: Int): String = buildString {
         require(warmupRuns >= 0 && measuredRuns > 0)
-        appendLine("# MortiseSpace 内核 JVM 性能基准测试报告（v1.1.0）")
+        appendLine("# MortiseSpace 内核 JVM 性能基准测试报告（v2.0.0）")
         appendLine()
-        appendLine("> **测试口径说明**：以下数据均为纯 Kotlin 内核 `mortisecore` 在桌面 JVM 下的单线程计算耗时，用于量化参数化网格重建、三维 SAT 六轴扫掠、BFS 拆解求解与 `.zip` 造物包生成的计算开销，**不包含** PICO OS 6 头显渲染、纹理上传、Spatial SDK 合成器及实体头显整帧耗时。")
+        appendLine("> **测试口径说明**：以下数据均为纯 Kotlin 内核 `mortisecore` 在桌面 JVM 下的单线程计算耗时，用于量化参数化网格重建、三维 SAT 六轴扫掠、实时实体剖切封口、BFS 拆解求解与 `.zip` 造物包生成的计算开销，**不包含** PICO OS 6 头显渲染、纹理上传、Spatial SDK 合成器及实体头显整帧耗时。")
         appendLine()
         appendLine("- **运行环境**：`${System.getProperty("os.name")}` / `${System.getProperty("os.arch")}` / Java `${System.getProperty("java.version")}`")
         appendLine("- **采样配置**：7 款内置木构默认参数（`36 mm / 0.85× / 14° / 0.20 mm`），每项预热 `$warmupRuns` 次后连续采样 `$measuredRuns` 次，采用最近秩分位数（P50 / P95 / Max）。")
@@ -41,7 +41,8 @@ object MortiseKernelBenchmark {
                 a.parts.sumOf { p -> PullAxis.entries.count { InterferenceEngine.checkAxialSweep(p, a.parts, it).canPullOut } }
             }
             measure("BFS 完整拆解求解") { InterferenceEngine.solveDisassembly(a)!!.size }
-            measure("原子制造 ZIP 打包") { MortiseExporter.exportManufacturingZipBytes(a).size }
+            measure("实时实体 Z 剖切封口") { SectionAnalyzer.sliceAssembly(a, SliceAxis.Z, 0.50f).totalSectionAreaMm2.toInt().coerceAtLeast(1) }
+            measure("单次序列化 ZIP 造物包") { MortiseExporter.buildManufacturingBundle(a).zipBytes.size }
         }
     }
 }
@@ -52,7 +53,7 @@ class MortiseBenchmarkTest {
         val report = if (out == null) MortiseKernelBenchmark.runAndFormatMarkdown(3, 8)
             else MortiseKernelBenchmark.runAndFormatMarkdown(20, 60)
         val rows = report.lines().filter { it.startsWith("| ") }.drop(2)
-        assertEquals(28, rows.size)
+        assertEquals(35, rows.size)
         for (row in rows) {
             val values = row.split('|').slice(4..6).map { it.trim().toDouble() }
             check(values.all { it.isFinite() && it >= 0.0 } && values == values.sorted())

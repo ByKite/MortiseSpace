@@ -1,0 +1,12 @@
+{
+  "schema": "mortise.v1",
+  "units": "mm",
+  "jointType": "luban_lock_6",
+  "displayNameZh": "教学六柱鲁班锁（盲考教案）",
+  "params": {
+    "beamWidthMm": 36.0,
+    "tenonLengthRatio": 0.9,
+    "dovetailAngleDeg": 14.0,
+    "toleranceMm": 0.2
+  }
+}

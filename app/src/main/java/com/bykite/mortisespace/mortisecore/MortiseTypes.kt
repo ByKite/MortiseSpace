@@ -332,6 +332,7 @@ class PartMesh(
     val uvs: FloatArray,
     val indices: IntArray,
     val boundsMm: Aabb3f,
+    val uv1: FloatArray = FloatArray(positions.size / 3 * 2) { i -> if (i % 2 == 0) 1f else 0f },
 ) {
     val vertexCount: Int get() = positions.size / 3
     val triangleCount: Int get() = indices.size / 3
@@ -351,6 +352,7 @@ class PartMesh(
             uvs = uvs.copyOf(),
             indices = indices.copyOf(),
             boundsMm = boundsMm.translated(delta),
+            uv1 = uv1.copyOf(),
         )
     }
 }
@@ -365,6 +367,7 @@ data class MortisePart(
     val explodeDistanceMm: Float,
     val mesh: PartMesh,
     val colliders: List<ConvexPolyhedron>,
+    val isKeyPart: Boolean = species == WoodSpecies.BRUSHED_BRASS,
 ) {
     fun translated(delta: Vec3f): MortisePart = copy(
         mesh = mesh.translated(delta),
@@ -378,6 +381,7 @@ data class MortiseAssembly(
     val parts: List<MortisePart>,
     val boundsMm: Aabb3f,
     val effectiveDovetailAngleDeg: Float = params.dovetailAngleDeg,
+    val minWallThicknessMm: Float = params.beamWidthMm * 0.16f,
 ) {
     fun partById(id: String): MortisePart? = parts.firstOrNull { it.id == id }
     val totalTriangles: Int get() = parts.sumOf { it.mesh.triangleCount }
@@ -394,7 +398,50 @@ data class SweepResult(
     val contactCenterMm: Vec3f? = null,
     val contactNormal: Vec3f? = null,
     val contactExtentMm: Vec3f? = null,
+    val contactPatch: ContactPatch? = null,
 )
+
+enum class ContactKind { FACE, EDGE, POINT }
+
+data class ContactPatch(
+    val movingPartId: String,
+    val fixedPartId: String,
+    val normal: Vec3f,
+    val verticesMm: List<Vec3f>,
+    val areaMm2: Float,
+    val centroidMm: Vec3f,
+    val travelMm: Float,
+    val kind: ContactKind,
+)
+
+data class JointParamSpec(
+    val jointType: JointType,
+    val supportsBeamWidth: Boolean = true,
+    val beamWidthLabelZh: String = "木料截面宽度",
+    val supportsTenonRatio: Boolean = true,
+    val tenonRatioLabelZh: String = "榫长 / 搭接比例",
+    val supportsDovetailAngle: Boolean = false,
+    val dovetailAngleLabelZh: String = "燕尾斜面倾角",
+    val supportsTolerance: Boolean = true,
+    val culturalSourceZh: String = "",
+    val structureRuleZh: String = "",
+)
+
+object JointSpecs {
+    fun specFor(type: JointType): JointParamSpec {
+        val (ratio, source, rule) = when (type) {
+            JointType.ZONGJIAO_CORNER -> Triple("榫长 / 角部搭接比例", "明式家具粽角榫工艺", "三向暗榫错层互锁，主锁件先行才能解除其余限位。")
+            JointType.DOVETAIL -> Triple("燕尾榫长 / 板厚比例", "《鲁班经》及传统箱柜燕尾工艺", "斜壁形成横向楔锁，沿榫槽轴向方可抽离。")
+            JointType.LUBAN_LOCK_6 -> Triple("柱长 / 核心搭接比例", "传统鲁班锁机关榫", "多轴柱体互相占位，钥匙柱先退才能逐级解扣。")
+            JointType.WEDGED_SCARF -> Triple("搭接长度 / 梁宽比例", "明清长材楔钉榫工艺", "横销承剪并贯穿双颊，拔销后梁端才可分离。")
+            JointType.SONG_DOUGONG -> Triple("出挑长度 / 斗口比例", "《营造法式》斗拱构造", "十字斗口层层承托，覆盖层卸除后下层才释放。")
+            JointType.CROSS_HALF_LAP -> Triple("半槽深度 / 梁宽比例", "传统棂格与案架半搭工艺", "互补半槽限制水平滑移，垂向分离解除搭接。")
+            JointType.STRAIGHT_TENON -> Triple("榫长 / 入卯深度比例", "《营造法式》及传统方榫工艺", "双肩承压并由榫颈传递剪力，沿榫轴可直线拔出。")
+        }
+        return JointParamSpec(type, tenonRatioLabelZh = ratio, supportsDovetailAngle = type == JointType.DOVETAIL,
+            culturalSourceZh = source, structureRuleZh = rule)
+    }
+}
 
 data class SolveStep(
     val stepIndex: Int,
