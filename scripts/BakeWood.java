@@ -11,6 +11,11 @@ class BakeWood {
     static double unit(int p, int length) {
         return max(0, min(1, (p - PAD) / (length - 2.0 * PAD - 1)));
     }
+    static double hash(int x, int y) {
+        int h = x*0x1f1f1f1f ^ y*0x71ab235d;
+        h = (h ^ h>>>16)*0x45d9f3b;
+        return ((h ^ h>>>16)&65535)/65536.;
+    }
     static int byteValue(double value) { return min(255, max(0, (int)round(value))); }
     static int rgb(double r, double g, double b) {
         return byteValue(r) << 16 | byteValue(g) << 8 | byteValue(b);
@@ -56,20 +61,29 @@ class BakeWood {
             int ty = (int)(r*10.5+theta*27+1.4*sin(s*.12+r*.28))&1023;
             int index = ty*1024+tx;
             int color = albedo[index], n = relief[index], roughness = gloss[index]&255;
+            // Sparse vessels run along the same warped log axis on every cut.
+            double u = da*1.24 + .13*sin(db*1.7+s*.042);
+            double v = db*1.24 + .10*cos(da*.91+s*.073);
+            int iu = (int)floor(u), iv = (int)floor(v);
+            double seed = hash(iu,iv);
+            double du = u-iu-.25-.5*seed, dv = v-iv-.25-.5*hash(iv,iu);
+            double pore = exp(-(du*du+dv*dv)*64) * (.44+.56*cos(s*.77+seed*93));
+            pore = max(0,pore) * (wood.equals("maple") ? .31 : .88);
             double pores = max(0, (roughness-165)/110.0);
-            double value = 1+contrast*(.060-.163*late+.034*radial+.030*cos(r*1.4)-.072*pores);
+            double value = 1+contrast*(.060-.163*late+.034*radial+.030*cos(r*1.4)-.072*pores-.38*pore);
             double mean = wood.equals("maple") ? 210 : wood.equals("rosewood") ? 115 : 97;
-            double grain = ((color>>8&255)-mean)*.39;
+            double grain = ((color>>8&255)-mean)*.52;
             diffuse.setRGB(x,y,rgb(((color>>16&255)+grain)*value,
                 ((color>>8&255)+grain)*value,((color&255)+grain)*value));
             if ((x&1)==0 && (y&1)==0) {
                 double slope = (phase-.78)*late*184;
                 double ax = (n>>16&255)-128, ay = (n>>8&255)-128;
                 double dA = da/r, dB = db/r;
-                double nx = end ? ax*.35+slope*dA : ax;
-                double ny = end ? ay*.35+slope*dB : (ay+slope)*(band<4 ? dA : dB);
+                double nx = end ? ax*.35+slope*dA-du*pore*280 : ax*.8;
+                double ny = end ? ay*.35+slope*dB-dv*pore*280 :
+                    (ay+slope)*(band<4 ? dA : dB) - (band<4 ? du : dv)*pore*320;
                 normal.setRGB(x/2,y/2,rgb(128+nx,128+ny,255));
-                double k = min(228,max(112,100+.35*roughness+27*late+(end?25:0)));
+                double k = min(228,max(112,75+.43*roughness+29*late+42*pore+(end?25:0)));
                 rough.setRGB(x/2,y/2,rgb(k,k,k));
             }
         }

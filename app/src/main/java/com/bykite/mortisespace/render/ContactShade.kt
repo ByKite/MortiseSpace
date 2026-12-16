@@ -33,7 +33,7 @@ internal class ContactShade(val assembly: MortiseAssembly) {
             val points = Array((w+1)*(h+1)) { j ->
                 val p = origin + u*((j%(w+1)).toFloat()/w) + v*((j/(w+1)).toFloat()/h)
                 fun edge(x: Float, lo: Float, hi: Float, normal: Float) =
-                    if (normal != 0f) x + .045f*normal else x.coerceIn(lo+.62f, hi-.62f)
+                    if (normal != 0f) x + .045f*normal else x.coerceIn(lo+EDGE_RADIUS_MM, hi-EDGE_RADIUS_MM)
                 Vec3f(edge(p.x,box.minX,box.maxX,n.x),edge(p.y,box.minY,box.maxY,n.y),
                     edge(p.z,box.minZ,box.maxZ,n.z))
             }
@@ -51,9 +51,7 @@ internal class ContactShade(val assembly: MortiseAssembly) {
         val candidates = ArrayList<Aabb3f>()
         val parts = assembly.parts
         val dz = requireNotNull(assembly.partById("rail_z")).mesh.boundsMm
-        val z = dz.maxZ + pose.limit
-        val w = assembly.params.beamWidthMm
-        val stop = Aabb3f(dz.center.x-w*.69f, dz.minY-w*.28f,z,dz.center.x+w*.69f,dz.minY+w*.32f,z+5f)
+        val stop = stopBounds(dz,assembly.params.beamWidthMm,pose.limit)
         for ((index,part) in parts.withIndex()) {
             val delta = offset(part,pose)
             val boxes = buildList {

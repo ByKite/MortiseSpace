@@ -213,9 +213,8 @@ object MortiseStudioStore {
     @Volatile
     private var appPrefs: SharedPreferences? = null
 
-    private fun buildInitialState(): MortiseStudioUiState {
+    private fun buildInitialState(defaultParams: JointParams = JointParams()): MortiseStudioUiState {
         val defaultType = JointType.ZONGJIAO_CORNER
-        val defaultParams = JointParams()
         val assembly = MortiseJointFactory.generate(defaultType, defaultParams)
         val graph = AssemblyConstraintGraph.build(assembly)
         val eval = MechanicsEvaluator.evaluate(assembly)
@@ -297,15 +296,16 @@ object MortiseStudioStore {
                 userScale = camera.userScale)
         }
         val p = JointParams(beamWidthMm = width)
-        val a = MortiseJointFactory.generate(JointType.ZONGJIAO_CORNER, p)
+        val base = if (cur.jointType == JointType.ZONGJIAO_CORNER && cur.params == p) cur else buildInitialState(p)
+        val reuseMesh = base === cur && cur.trial != null && !cur.sliceEnabled
         val pose = CornerTrial(limit = limit)
         _cameraState.value = StageCameraState(-43f, 24f, .925f)
         _state.value = MortiseStudioUiState(
-            trial = BenchTrial(pose, pose.obstruction(a)), params = p, assembly = a,
-            constraintGraph = AssemblyConstraintGraph.build(a), evaluation = MechanicsEvaluator.evaluate(a),
-            solvePlan = InterferenceEngine.solveDisassembly(a).orEmpty(),
-            commissionReports = DesignCommissionEvaluator.evaluateAll(a),
-            stageYawDeg = -43f, userScale = .925f, meshRevision = cur.meshRevision + 1, showRuler = false,
+            trial = BenchTrial(pose, pose.obstruction(base.assembly)), params = p, assembly = base.assembly,
+            constraintGraph = base.constraintGraph, evaluation = base.evaluation,
+            solvePlan = base.solvePlan, commissionReports = base.commissionReports,
+            stageYawDeg = -43f, userScale = .925f, showRuler = false,
+            meshRevision = if (reuseMesh) cur.meshRevision else cur.meshRevision + 1,
             soundMuted = cur.soundMuted, masteredStarsByJoint = cur.masteredStarsByJoint,
             completedCommissions = cur.completedCommissions,
         )

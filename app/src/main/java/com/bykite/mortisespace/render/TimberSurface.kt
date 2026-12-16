@@ -4,6 +4,8 @@ import com.bykite.mortisespace.mortisecore.*
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+internal const val EDGE_RADIUS_MM = .96f
+
 // Display mesh only. Use the uncut blank's frame so moving a section never slides the grain.
 internal fun timberSurface(part: MortisePart, mesh: PartMesh, roundEdges: Boolean, outer: ((PartMesh) -> Unit)? = null): PartMesh {
     val box = part.mesh.boundsMm
@@ -48,7 +50,7 @@ internal fun timberSurface(part: MortisePart, mesh: PartMesh, roundEdges: Boolea
     if (!roundEdges) return PartMesh(mesh.positions, mesh.normals, uvs, mesh.indices, mesh.boundsMm, mesh.uv1)
 
     // Split at the six inset planes before projecting the outermost band onto a rounded box.
-    val radius = .62f
+    val radius = EDGE_RADIUS_MM
     val h = box.halfExtent - Vec3f(radius, radius, radius)
     val planes = listOf(Vec3f(1f,0f,0f), Vec3f(0f,1f,0f), Vec3f(0f,0f,1f))
     // The three trial pieces point away from the joint. Separate the exposed handles
@@ -56,7 +58,12 @@ internal fun timberSurface(part: MortisePart, mesh: PartMesh, roundEdges: Boolea
     val outward = if (part.grainAxis == GrainAxis.Y) grain * -1f else grain
     val length = outward.dot(box.halfExtent).let { abs(it) } * 2f
     val cut = length * .5f - minOf(box.sizeX, box.sizeY, box.sizeZ) * 1.48f
-    val cuts = planes.flatMap { listOf(it to it.dot(h), it to -it.dot(h)) } +
+    // Add a sample between each flat face and the diagonal so a moving glint rolls over the edge.
+    val cuts = planes.flatMap { axis ->
+        val d = axis.dot(h)
+        val mid = d + radius*.45f
+        listOf(axis to d, axis to -d, axis to mid, axis to -mid)
+    } +
         if (outer == null) emptyList() else listOf(outward to cut)
     val handle = ArrayList<Int>()
     data class V(val p: Vec3f, val u: Float, val v: Float, val ao: Float)

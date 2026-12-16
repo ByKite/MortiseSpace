@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -57,6 +59,12 @@ import com.bykite.mortisespace.render.ContactShade
 import com.bykite.mortisespace.mortisecore.CornerTrial
 import com.bykite.mortisespace.mortisecore.TrialDrag
 import com.bykite.mortisespace.mortisecore.stageDragMetres
+import com.bykite.mortisespace.BENCH_W
+import com.bykite.mortisespace.BENCH_H
+import com.bykite.mortisespace.BENCH_D
+import com.bykite.mortisespace.mortisecore.trialFrame
+import com.bykite.mortisespace.mortisecore.trialHandle
+import com.bykite.mortisespace.render.stopMesh
 import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
 import com.pico.spatial.ui.platform.LengthUnit
 import com.pico.spatial.ui.foundation.gesture.data.InteractionKind
@@ -150,6 +158,8 @@ private class PooledRulerRig(
 )
 
 private class BenchSceneRig(
+    val halfSize: Vec3f,
+    var trialScale: Float = 0f,
     val stageRoot: Entity,
     val partSlots: List<PooledPartSlot>,
     val interferenceEntity: ModelEntity,
@@ -185,9 +195,9 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
     val uiState by MortiseStudioStore.state.collectAsState()
     val camState by MortiseStudioStore.cameraState.collectAsState()
     val context = LocalContext.current
-    val metresPerPixel = with(LocalPhysicalLengthConverter.current) {
-        dpToLength(1.dp, LengthUnit.Meters) / density
-    }
+    val lengths = LocalPhysicalLengthConverter.current
+    val metresPerDp = lengths.dpToLength(1.dp, LengthUnit.Meters)
+    val metresPerPixel = metresPerDp / lengths.density
     val navigator = LocalSpatialNavigator.current
     val haptic = runCatching { LocalHandControllerHaptic.current }.getOrNull()
     val sysAudio = runCatching { LocalAudioEffectPlayer.current }.getOrNull()
@@ -202,8 +212,10 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
     var lastDragEndMs by remember { mutableLongStateOf(0L) }
     var isScaling by remember { mutableStateOf(false) }
 
-    // Open left & right companion Planar windows on first launch for 3-window Shared Space
-    LaunchedEffect(Unit) {
+    val sceneScope = rememberCoroutineScope()
+    // Open companion windows only once the handles and their collision shapes are live.
+    LaunchedEffect(sceneRig) {
+        if (sceneRig == null) return@LaunchedEffect
         MortiseStudioStore.registerDebugReceiver(context.applicationContext)
         delay(320L)
         runCatching {
@@ -341,41 +353,53 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                     var dragCommitted = false
                     var lastRatchetMm = 0f
 
+                    var firstDelta = false
+                    fun grab(id: String, kind: InteractionKind, trial: Boolean) {
+                        pullingPart = true
+                        dragPartId = id
+                        grip = if (!trial) null else TrialDrag(
+                            if (id == "rail_x") PullAxis.POS_X else PullAxis.POS_Z,
+                            kind == InteractionKind.Pointer || kind == InteractionKind.GazePinch ||
+                                kind == InteractionKind.RayBasedPinch
+                        )
+                        MortiseStudioStore.selectPart(id)
+                        MortiseTactileFeedback.onPickPart(haptic, if (trial) null else sysAudio)
+                    }
+
                     detectSpatialDragGesture(
                         context = context,
                         onDragStart = { _, startVal ->
-                            if (isScaling) return@detectSpatialDragGesture
+                            if (isScaling || sceneRig == null) return@detectSpatialDragGesture
                             cumX = 0f; cumY = 0f; cumZ = 0f
                             lockedAxis = null
                             dragCommitted = false
                             lastRatchetMm = 0f
                             val st = MortiseStudioStore.state.value
                             if (st.tourActive) MortiseStudioStore.stopQuickTour()
-                            val hitId = resolveHitPartId(startVal.targetEntity, st)
-                            if (st.interactionMode == StageInteractionMode.DIRECT_PULL && hitId != null) {
-                                pullingPart = true
-                                dragPartId = hitId
-                                grip = if (st.trial == null) null else TrialDrag(
-                                    if (hitId == "rail_x") PullAxis.POS_X else PullAxis.POS_Z,
-                                    when (startVal.interactionKind) {
-                                        InteractionKind.Pointer, InteractionKind.GazePinch, InteractionKind.RayBasedPinch -> true
-                                        else -> false
-                                    }
-                                )
-                                MortiseStudioStore.selectPart(hitId)
-                                MortiseTactileFeedback.onPickPart(haptic, if (st.trial == null) sysAudio else null)
-                            } else {
-                                pullingPart = false
-                                dragPartId = null
+                            pullingPart = false
+                            dragPartId = null
+                            grip = null
+                            firstDelta = st.trial != null && st.interactionMode == StageInteractionMode.DIRECT_PULL
+                            if (st.interactionMode == StageInteractionMode.DIRECT_PULL) {
+                                resolveHitPartId(startVal.targetEntity, st)?.let {
+                                    grab(it, startVal.interactionKind, st.trial != null)
+                                }
                             }
                         },
                         onDrag = { drag ->
-                            if (isScaling) return@detectSpatialDragGesture
+                            if (isScaling || sceneRig == null) return@detectSpatialDragGesture
                             val st = MortiseStudioStore.state.value
                             val cam = MortiseStudioStore.cameraState.value
                             val pixels = drag.dragAmount
                             val motion = stageDragMetres(pixels.x, pixels.y, pixels.z, metresPerPixel)
                             if (!motion.isFinite()) return@detectSpatialDragGesture
+                            // A pointer can acquire its target one event after pinch-down. Never steal an orbit mid-gesture.
+                            if (firstDelta) {
+                                firstDelta = false
+                                if (!pullingPart && st.trial != null) {
+                                    resolveHitPartId(drag.targetEntity, st)?.let { grab(it, drag.interactionKind, true) }
+                                }
+                            }
                             if (!pullingPart || st.interactionMode == StageInteractionMode.ORBIT) {
                                 MortiseStudioStore.toggleAutoRotate(false)
                                 MortiseStudioStore.nudgeStageAngles(
@@ -391,7 +415,7 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                                 if (st.trial != null) {
                                     val hand = grip ?: return@detectSpatialDragGesture
                                     val amount = hand.travel(motion.x, motion.y, motion.z,
-                                        cam.yawDeg, cam.pitchDeg, scale)
+                                        cam.yawDeg, cam.pitchDeg, sceneRig?.trialScale ?: scale)
                                     if (amount == 0f) return@detectSpatialDragGesture
                                     val position = if (targetId == "rail_x") st.trial.pose.x else st.trial.pose.z
                                     val blocked = MortiseStudioStore.moveTrial(targetId, position + amount)
@@ -551,13 +575,16 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                         }
                     }
                 },
-            initial = { content, attachments ->
-                ProceduralMaterialLibrary.ensureInitialized()
+            initial = { content, attachments -> sceneScope.launch {
+                // Let the host process focus events between SDK uploads on the UI thread.
+                delay(1)
+                ProceduralMaterialLibrary.ensureInitialized(context.assets)
+                delay(1)
 
-                // Warm 3-point museum studio lighting calibrated for PBR 2.0 micro-normals
+                // Let the spatial environment provide most of the fill. Keep a grazing light on the bevels.
                 val envEntity = Entity().apply {
                     setName("env_light")
-                    components.set(EnvironmentLightingSettingsComponent(1.39f))
+                    components.set(EnvironmentLightingSettingsComponent(1.78f))
                 }
                 content.addEntity(envEntity)
 
@@ -566,11 +593,11 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                     components.set(
                         TransformComponent(
                             Vector3(0.58f, 0.74f, 0.68f),
-                            quatFromYawPitchDeg(18f, -30f),
+                            quatFromYawPitchDeg(32f, -36f),
                             Vector3.ONE,
                         )
                     )
-                    components.set(DirectionalLightComponent(Color4(1.0f, 0.95f, 0.92f, 1.0f), 2.48f, true))
+                    components.set(DirectionalLightComponent(Color4(1.0f, 0.95f, 0.92f, 1.0f), 2.72f, true))
                 }
                 content.addEntity(keyLight)
 
@@ -583,7 +610,7 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                             Vector3.ONE,
                         )
                     )
-                    components.set(DirectionalLightComponent(Color4(0.84f, 0.91f, 1.0f, 1.0f), 1.16f, false))
+                    components.set(DirectionalLightComponent(Color4(0.84f, 0.91f, 1.0f, 1.0f), .78f, false))
                 }
                 content.addEntity(fillLight)
 
@@ -591,12 +618,12 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                     setName("rim_light")
                     components.set(
                         TransformComponent(
-                            Vector3(0.15f, 0.28f, 0.57f),
+                            Vector3(-.42f, .39f, .19f),
                             Quat.identity(),
                             Vector3.ONE,
                         )
                     )
-                    components.set(PointLightComponent(Color4(1.0f, 0.93f, 0.79f, 1.0f), 1.75f, 2.9f))
+                    components.set(PointLightComponent(Color4(1.0f, 0.93f, 0.79f, 1.0f), 1.16f, 1.65f))
                 }
                 content.addEntity(rimLight)
 
@@ -647,6 +674,7 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
 
                 val placeholder = createPlaceholderMeshModel()
                 val slots = List(MAX_PART_SLOTS) { idx ->
+                    delay(1)
                     val meshRes = MeshResource.createWithMeshModel(
                         placeholder.first,
                         placeholder.second,
@@ -751,6 +779,7 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                 stageRoot.addChild(contactPolyEntity)
 
                 // Crisp Cinnabar Contact Ring + Fallback Patch
+                delay(1)
                 val ringData = MortiseMeshBridge.createContactRingMeshModel()
                 val contactRingMesh = MeshResource.createWithMeshModel(
                     ringData.first,
@@ -839,6 +868,7 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                 stageRoot.addChild(slicePlaneEntity)
 
                 // 3D Real-Time Millimeter Outer Caliper Ruler Rig
+                delay(1)
                 val rulerRoot = Entity().apply {
                     setName("mm_ruler_root")
                     components.set(TransformComponent(Vector3.ZERO, Quat.identity(), Vector3.ONE))
@@ -871,6 +901,7 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                 stageRoot.addChild(rulerRoot)
 
                 // 3 Floating 3D AttachmentPanels (Top Curator Plaque + 3D Anchored Causal Lock Callout + 3D Ruler Tag)
+                delay(1)
                 val topPlaque = attachments.entity(ATTACHMENT_TOP_PLAQUE)?.apply {
                     setName(ATTACHMENT_TOP_PLAQUE)
                     components[TransformComponent::class.java]?.apply {
@@ -918,15 +949,27 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                     content.addEntity(this)
                 }
 
-                val stop = ModelEntity(unitBoxMesh, ProceduralMaterialLibrary.plinthWoodMaterial)
-                val stopInlay = ModelEntity(unitBoxMesh, ProceduralMaterialLibrary.plinthBrassRingMaterial)
+                fun fixture(inlay: Boolean): ModelEntity {
+                    val (model,bounds) = MortiseMeshBridge.toMeshModelAndBounds(stopMesh(inlay), .001f)
+                    val mesh = MeshResource.createWithMeshModel(model,bounds,"stop_$inlay").apply { toGlobal() }
+                    val material = if (inlay) ProceduralMaterialLibrary.materialFor(
+                        WoodSpecies.BLACK_WALNUT, false, false, false
+                    ) else ProceduralMaterialLibrary.stopBrass
+                    return ModelEntity(mesh,material).apply {
+                        components.set(DynamicShadowComponent(true,true,false))
+                    }
+                }
+                val stop = fixture(false)
+                val stopInlay = fixture(true)
                 val gauge = List(8) { i -> ModelEntity(unitBoxMesh, if (i == 0)
-                    ProceduralMaterialLibrary.plinthWoodMaterial else ProceduralMaterialLibrary.plinthBrassRingMaterial) }
+                    ProceduralMaterialLibrary.plinthWoodMaterial else ProceduralMaterialLibrary.stopBrass) }
                 for (item in listOf(stop, stopInlay) + gauge) {
                     item.components.set(TransformComponent(Vector3.ZERO, Quat.identity(), Vector3.ONE))
                     stageRoot.addChild(item)
                 }
+                delay(1)
                 val rig = BenchSceneRig(
+                    halfSize = Vec3f(BENCH_W.value,BENCH_H.value,BENCH_D.value) * (.49f*metresPerDp),
                     shadeEntity = shadeEntity, shadeMesh = shadeMesh,
                     stop = stop, stopInlay = stopInlay, gauge = gauge, source = source,
                     stageRoot = stageRoot,
@@ -956,7 +999,7 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                 )
                 sceneRig = rig
                 Log.e(TAG, "SpatialView v3.0 initialized: PBR 2.0 + end-grain caps + crease tubes + 3D LookAt callouts")
-            },
+            } },
             update = { content, _ ->
                 val rig = sceneRig ?: return@SpatialView
 
@@ -1049,6 +1092,16 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                if (sceneRig == null) {
+                    Text(
+                        text = "正在准备木料与工台…",
+                        modifier = Modifier.clip(RoundedCornerShape(24.dp))
+                            .background(MortisePalette.DockSurface).padding(horizontal = 22.dp, vertical = 12.dp),
+                        color = MortisePalette.DockText,
+                        fontSize = 18.sp,
+                    )
+                    return@Column
+                }
                 val trial = uiState.trial
                 if (trial != null) {
                     TrialDock(uiState, trial)
@@ -1415,7 +1468,6 @@ private fun syncRigToState(
     val assembly = state.assembly
     val trial = state.trial
     // In the trial the wood, handle colliders, stop and shade share one transform.
-    val zoom = if (trial == null) 1f else cam.userScale
     val scale = MortiseMeshBridge.displayScaleFor(assembly.boundsMm, if (trial == null) cam.userScale else 1f)
     val scaleChanged = abs(rig.appliedMeshScale - scale) > 1e-5f
 
@@ -1496,11 +1548,16 @@ private fun syncRigToState(
 
     // 2. Apply stage orbital rotation
     val stageQuat = quatFromYawPitchDeg(cam.yawDeg, cam.pitchDeg)
+    val frame = trial?.let {
+        trialFrame(assembly,it.pose.limit,cam.yawDeg,cam.pitchDeg,scale*cam.userScale,rig.halfSize)
+    }
+    rig.trialScale = frame?.scale ?: scale
+    val zoom = rig.trialScale / scale
     rig.stageRoot.components[TransformComponent::class.java]?.apply {
         setQuaternion(stageQuat)
         setScaleVector(Vector3(zoom, zoom, zoom))
         // Allow for the full 45 mm stroke in the fixed volume without moving the workpiece mid-drag.
-        setPosition(if (trial != null) Vector3(-.028f, -.032f, -.015f) else Vector3(0f, STAGE_CENTER_Y, 0f))
+        setPosition(frame?.offset?.let { Vector3(it.x,it.y,it.z) } ?: Vector3(0f, STAGE_CENTER_Y, 0f))
     }
 
     rig.plinthEntity.enabled = trial == null
@@ -1512,15 +1569,15 @@ private fun syncRigToState(
         val rail = requireNotNull(assembly.partById("rail_z")).mesh.boundsMm
         val z = rail.maxZ + trial.pose.limit
         val w = state.params.beamWidthMm
-        // Low brass-tipped stop, with the contact plane at the exact travel limit.
-        rig.stop.components[TransformComponent::class.java]?.apply {
-            setPosition(Vector3(rail.center.x * scale, rail.minY * scale, (z + 2.5f) * scale))
-            setScaleVector(Vector3(w * 1.38f * scale, w * .56f * scale, 5f * scale))
+        val fixtureScale = Vector3(w*scale/.036f, w*scale/.036f, scale/.001f)
+        fun placeStop(piece: ModelEntity) {
+            piece.components[TransformComponent::class.java]?.apply {
+                setPosition(Vector3(rail.center.x*scale, rail.minY*scale, z*scale))
+                setScaleVector(fixtureScale)
+            }
         }
-        rig.stopInlay.components[TransformComponent::class.java]?.apply {
-            setPosition(Vector3(rail.center.x * scale, (rail.minY + w * .30f) * scale, (z + 2.5f) * scale))
-            setScaleVector(Vector3(w * 1.38f * scale, w * .04f * scale, 5f * scale))
-        }
+        placeStop(rig.stop)
+        placeStop(rig.stopInlay)
         // Adjacent to the exposed edge, so the stop never covers the reference marks.
         rig.gauge.forEachIndexed { i, piece ->
             val tick = (i - 1) * 3f
@@ -1672,12 +1729,8 @@ private fun syncRigToState(
         // Update pooled part hit-proxy transform
         val bounds = part.mesh.boundsMm
         // Only the protruding handles are draggable, so a ray cannot grab the hidden shoulder.
-        val pb = when {
-            trial == null -> bounds
-            part.id == "rail_x" -> bounds.copy(minX = bounds.maxX - state.params.beamWidthMm * 1.55f)
-            part.id == "rail_z" -> bounds.copy(minZ = bounds.maxZ - state.params.beamWidthMm * 1.55f)
-            else -> bounds
-        }
+        val pb = if (trial == null) bounds else trialHandle(part.id, assembly)
+        val padding = if (trial == null) .010f else 0f
         val hitActive = when {
             !slot.hasBodyGeometry -> false
             trial != null -> part.id != "leg_y"
@@ -1696,9 +1749,9 @@ private fun syncRigToState(
             )
             setScaleVector(
                 Vector3(
-                    (pb.sizeX * scale + 0.010f).coerceAtLeast(0.032f),
-                    (pb.sizeY * scale + 0.010f).coerceAtLeast(0.032f),
-                    (pb.sizeZ * scale + 0.010f).coerceAtLeast(0.032f),
+                    (pb.sizeX * scale + padding).coerceAtLeast(0.032f),
+                    (pb.sizeY * scale + padding).coerceAtLeast(0.032f),
+                    (pb.sizeZ * scale + padding).coerceAtLeast(0.032f),
                 )
             )
         }

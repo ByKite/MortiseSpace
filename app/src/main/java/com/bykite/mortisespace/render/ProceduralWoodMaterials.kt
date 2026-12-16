@@ -2,11 +2,13 @@ package com.bykite.mortisespace.render
 
 import android.content.res.AssetManager
 import android.graphics.BitmapFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import android.graphics.Bitmap
 import android.util.Log
-import java.util.concurrent.Callable
-import java.util.concurrent.Executors
-import java.util.concurrent.Future
 import com.bykite.mortisespace.mortisecore.Aabb3f
 import com.bykite.mortisespace.mortisecore.ContactKind
 import com.bykite.mortisespace.mortisecore.ContactPatch
@@ -54,58 +56,6 @@ object ProceduralMaterialLibrary {
     @Volatile
     private var initialized = false
 
-    @Volatile
-    private var prewarmFuture: Future<PrewarmedBitmaps>? = null
-
-    private data class PrewarmedBitmaps(
-        val aoLut: Bitmap,
-        val speciesMaps: Map<WoodSpecies, PbrMapTriple>,
-        val plinthMaps: PbrMapTriple,
-    )
-
-    /**
-     * Pre-computes all offline PBR Bitmaps off the UI thread on parallel daemon workers.
-     * Safe to invoke early from Application.onCreate().
-     */
-    fun prewarmBitmapsAsync(assets: AssetManager) {
-        getOrStartPrewarmFuture(assets)
-    }
-
-    private fun getOrStartPrewarmFuture(assets: AssetManager): Future<PrewarmedBitmaps> {
-        prewarmFuture?.let { return it }
-        synchronized(this) {
-            prewarmFuture?.let { return it }
-            val coordinator = Executors.newSingleThreadExecutor { r ->
-                Thread(r, "MortiseMatPrewarm").apply { isDaemon = true }
-            }
-            val future = coordinator.submit(Callable {
-                val t0 = System.currentTimeMillis()
-                val pool = Executors.newFixedThreadPool(4) { r ->
-                    Thread(r, "MortiseTexGen").apply { isDaemon = true }
-                }
-                try {
-                    val aoFuture = pool.submit(Callable { generateAoLutBitmap() })
-                    val plinthFuture = pool.submit(Callable { generatePlinthMaps() })
-                    val spFutures = WoodSpecies.entries.associateWith { sp ->
-                        pool.submit(Callable { generateSpeciesMaps(assets, sp) })
-                    }
-                    val result = PrewarmedBitmaps(
-                        aoLut = aoFuture.get(),
-                        speciesMaps = spFutures.mapValues { it.value.get() },
-                        plinthMaps = plinthFuture.get(),
-                    )
-                    Log.e(TAG, "ProceduralMaterialLibrary bitmaps prewarmed off-thread in ${System.currentTimeMillis() - t0}ms (brass=${TEX_SIZE}px)")
-                    result
-                } finally {
-                    pool.shutdown()
-                }
-            })
-            coordinator.shutdown()
-            prewarmFuture = future
-            return future
-        }
-    }
-
     private val textures = HashMap<String, TextureResource>()
     private val solidMaterials = HashMap<WoodSpecies, PhysicallyBasedMaterial>()
     private val selectedMaterials = HashMap<WoodSpecies, PhysicallyBasedMaterial>()
@@ -141,14 +91,17 @@ object ProceduralMaterialLibrary {
         private set
     lateinit var plinthWoodMaterial: PhysicallyBasedMaterial
         private set
+    lateinit var stopBrass: PhysicallyBasedMaterial
+        private set
     lateinit var plinthBrassRingMaterial: PhysicallyBasedMaterial
         private set
     lateinit var guideArrowMaterial: PhysicallyBasedMaterial
         private set
 
-    @Synchronized
-    fun ensureInitialized() {
-        if (initialized) return
+    private val uploadLock = Mutex()
+
+    suspend fun ensureInitialized(assets: AssetManager) = uploadLock.withLock {
+        if (initialized) return@withLock
         val startMs = System.currentTimeMillis()
 
         val repeatSampler = MaterialTextureSampler().apply {
@@ -164,18 +117,27 @@ object ProceduralMaterialLibrary {
             minFilter = SamplerMinFilter.LINEAR
         }
 
-        val pre = checkNotNull(prewarmFuture).get()
-        val gpuStartMs = System.currentTimeMillis()
+        var peakBitmapBytes = 0
 
-        val aoLutTex = createGlobalTexture("tex_cavity_ao_lut", pre.aoLut, srgb = false, mipmaps = false)
+        val aoLutTex = createGlobalTexture("tex_cavity_ao_lut", generateAoLutBitmap(), srgb = false, mipmaps = false)
         textures["ao_lut"] = aoLutTex
         val aoParam = MaterialTextureParameter(aoLutTex, clampLinearSampler, 1)
 
         for (species in WoodSpecies.entries) {
-            val maps = pre.speciesMaps[species]!!
-            val albedoTex = createGlobalTexture("tex_${species.id}_albedo", maps.albedo, srgb = true, mipmaps = true)
-            val normalTex = createGlobalTexture("tex_${species.id}_normal", maps.normal, srgb = false, mipmaps = true)
-            val roughTex = createGlobalTexture("tex_${species.id}_rough", maps.roughness, srgb = false, mipmaps = true)
+            // Upload and recycle one wood layer before decoding the next. No textures at process start.
+            val brass = if (species == WoodSpecies.BRUSHED_BRASS) generateBrassMaps() else null
+            suspend fun layer(file: String, key: String, generated: Bitmap? = null): TextureResource {
+                val bitmap = generated ?: withContext(Dispatchers.IO) {
+                    assets.open("wood/${species.id}_$file.png").use {
+                        checkNotNull(BitmapFactory.decodeStream(it)) { "Cannot decode ${species.id}_$file" }
+                    }
+                }
+                peakBitmapBytes = maxOf(peakBitmapBytes, bitmap.allocationByteCount)
+                return createGlobalTexture("tex_${species.id}_$key", bitmap, srgb = key == "albedo", mipmaps = true)
+            }
+            val albedoTex = layer("Diffuse", "albedo", brass?.albedo)
+            val normalTex = layer("nor_gl", "normal", brass?.normal)
+            val roughTex = layer("Rough", "rough", brass?.roughness)
             textures["${species.id}_albedo"] = albedoTex
             textures["${species.id}_normal"] = normalTex
             textures["${species.id}_rough"] = roughTex
@@ -184,10 +146,11 @@ object ProceduralMaterialLibrary {
             val normalParam = MaterialTextureParameter(normalTex, repeatSampler, 0)
             val roughParam = MaterialTextureParameter(roughTex, repeatSampler, 0)
 
+            delay(1)
             val (roughScalar, metalScalar, normalScale, tint) = when (species) {
-                WoodSpecies.BLACK_WALNUT -> Quadruple(0.88f, 0f, 0.29f, Color4(1.0f, 0.68f, 0.46f, 1f))
-                WoodSpecies.ROSEWOOD -> Quadruple(0.82f, 0f, 0.34f, Color4(1.0f, 0.84f, 0.73f, 1f))
-                WoodSpecies.MAPLE -> Quadruple(0.88f, 0f, 0.30f, Color4(0.84f, 0.72f, 0.56f, 1f))
+                WoodSpecies.BLACK_WALNUT -> Quadruple(0.76f, 0f, 0.62f, Color4(1.0f, 0.68f, 0.46f, 1f))
+                WoodSpecies.ROSEWOOD -> Quadruple(0.80f, 0f, 0.64f, Color4(1.0f, 0.84f, 0.73f, 1f))
+                WoodSpecies.MAPLE -> Quadruple(0.82f, 0f, 0.47f, Color4(0.84f, 0.72f, 0.56f, 1f))
                 WoodSpecies.BRUSHED_BRASS -> Quadruple(0.26f, 0.72f, 0.62f, Color4(1.0f, 0.96f, 0.84f, 1.0f))
             }
 
@@ -196,14 +159,14 @@ object ProceduralMaterialLibrary {
                 // A small diffuse floor retains the grain against dim passthrough backgrounds.
                 if (species != WoodSpecies.BRUSHED_BRASS) {
                     mat.setEmissiveTextureParameter(albedoParam)
-                    mat.setEmissiveColor(Color4(.095f, .073f, .054f, 1f))
+                    mat.setEmissiveColor(Color4(.031f, .026f, .020f, 1f))
                 }
                 mat.setNormalTextureParameter(normalParam)
                 mat.setRoughnessTextureParameter(roughParam)
                 mat.setAmbientOcclusionTextureParameter(aoParam)
                 mat.setAmbientOcclusion(1.0f)
                 mat.setNormalScale(normalScale)
-                mat.setSpecularAntiAliasingVariance(0.18f)
+                mat.setSpecularAntiAliasingVariance(0.12f)
                 mat.setSpecularAntiAliasingThreshold(0.15f)
                 mat.setCullingMode(MaterialCullingMode.BACK)
             }
@@ -305,6 +268,7 @@ object ProceduralMaterialLibrary {
                 toGlobal()
             }
         }
+        delay(1)
         creaseLineSelectedMaterial = UnlitMaterial.create(BlendingMode.TRANSPARENT).apply {
             setBaseColor(Color4(0.28f, 0.96f, 0.82f, 0.95f))
             setOpacity(0.95f)
@@ -402,7 +366,7 @@ object ProceduralMaterialLibrary {
             toGlobal()
         }
 
-        val plinthMaps = pre.plinthMaps
+        val plinthMaps = withContext(Dispatchers.Default) { generatePlinthMaps() }
         val plinthAlbedoTex = createGlobalTexture("tex_plinth_albedo", plinthMaps.albedo, srgb = true, mipmaps = true)
         val plinthNormalTex = createGlobalTexture("tex_plinth_normal", plinthMaps.normal, srgb = false, mipmaps = true)
         textures["plinth_albedo"] = plinthAlbedoTex
@@ -417,6 +381,13 @@ object ProceduralMaterialLibrary {
             setMetallic(0.05f)
             setSpecularAntiAliasingVariance(0.18f)
             setSpecularAntiAliasingThreshold(0.15f)
+            toGlobal()
+        }
+
+        stopBrass = PhysicallyBasedMaterial.create(BlendingMode.OPAQUE).apply {
+            setBaseColor(Color4(.94f,.63f,.27f,1f))
+            setMetallic(.52f)
+            setRoughness(.32f)
             toGlobal()
         }
 
@@ -438,11 +409,10 @@ object ProceduralMaterialLibrary {
         }
 
         initialized = true
-        prewarmFuture = null
         val nowMs = System.currentTimeMillis()
         Log.e(
             TAG,
-            "ProceduralMaterialLibrary v3.0 initialized in ${nowMs - startMs}ms (wait=${gpuStartMs - startMs}ms, gpu=${nowMs - gpuStartMs}ms, wood atlas 1536px)",
+            "ProceduralMaterialLibrary v3.0 initialized in ${nowMs - startMs}ms (largest bitmap=$peakBitmapBytes bytes, wood atlas 1536px)",
         )
     }
 
@@ -455,7 +425,7 @@ object ProceduralMaterialLibrary {
         selectiveGhost: Boolean = false,
         isFutureDeadlocked: Boolean = false,
     ): Material {
-        ensureInitialized()
+        check(initialized)
         if (isFutureDeadlocked) return futureDeadlockGhostMaterial
         if (isBlockedTarget) return blockedTimberMaterials[species]!!
         if (isDirectBlocker) return blockerGlowMaterials[species]!!
@@ -464,7 +434,7 @@ object ProceduralMaterialLibrary {
     }
 
     fun sectionCapMaterialFor(species: WoodSpecies): PhysicallyBasedMaterial {
-        ensureInitialized()
+        check(initialized)
         return sectionCapMaterials[species]!!
     }
 
@@ -473,7 +443,7 @@ object ProceduralMaterialLibrary {
         isSelected: Boolean,
         isBlocker: Boolean = false,
     ): UnlitMaterial {
-        ensureInitialized()
+        check(initialized)
         if (isBlocker) return creaseLineBlockerMaterial
         if (isSelected) return creaseLineSelectedMaterial
         return creaseLineMaterials[species] ?: creaseLineDefaultMaterial
@@ -493,18 +463,14 @@ object ProceduralMaterialLibrary {
             colorSpace = if (srgb) TextureColorSpace.SRGB else TextureColorSpace.RAW
             mipmapMode = if (mipmaps) TextureMipmapMode.GENERATE_ALL else TextureMipmapMode.NONE
         }
-        val tex = TextureResource.create(bitmap, opt).apply { toGlobal() }
-        if (!bitmap.isRecycled) bitmap.recycle()
-        return tex
+        return try {
+            TextureResource.create(bitmap, opt).apply { toGlobal() }
+        } finally {
+            if (!bitmap.isRecycled) bitmap.recycle()
+        }
     }
 
-    private fun generateSpeciesMaps(assets: AssetManager, species: WoodSpecies): PbrMapTriple {
-        if (species != WoodSpecies.BRUSHED_BRASS) {
-            fun layer(name: String) = assets.open("wood/${species.id}_$name.png").use {
-                checkNotNull(BitmapFactory.decodeStream(it))
-            }
-            return PbrMapTriple(layer("Diffuse"), layer("nor_gl"), layer("Rough"))
-        }
+    private fun generateBrassMaps(): PbrMapTriple {
         val albedoPx = IntArray(TEX_SIZE * TEX_SIZE)
         val roughPx = IntArray(TEX_SIZE * TEX_SIZE)
         val height = FloatArray(TEX_SIZE * TEX_SIZE)
