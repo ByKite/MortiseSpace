@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
-import sys
+import runpy
 import time
 
 PKG = 'com.bykite.mortisespace.preview'
@@ -40,6 +40,8 @@ def main():
         digest = hashlib.file_digest(binary, 'sha256').hexdigest()
     if adb('shell', 'sha256sum', apk).split()[0] != digest:
         raise RuntimeError('Installed APK mismatch')
+    sdk = runpy.run_path(str(a.client))
+    pointer = sdk['Client'](port=20180)
     pid = adb('shell', 'pidof', PKG)
     if not pid.isdigit():
         raise RuntimeError('Start the app on the default trial first')
@@ -63,6 +65,7 @@ def main():
     ]
     start = time.monotonic()
     num = matches = missed = wrong = jams = snaps = 0
+    host_failures = []
     pss = []
     next_shot = 0
     with (a.out/'cycles.csv').open('w', newline='') as f:
@@ -74,17 +77,19 @@ def main():
                 raise RuntimeError('Process restarted')
             for rail, x, y, end_x, end_y in paths:
                 path = [dict(x=x,y=y,atMs=0),dict(x=end_x,y=end_y,atMs=850)]
-                # Let the target settle before sending pinch-down. The host drag API aims for only ~30 ms.
-                gaze = json.loads(run(sys.executable,str(a.client),'--port','20180','gaze','--x',str(x),
-                                      '--y',str(y),'--lease-ms','450'))
-                if not gaze.get('ok'):
-                    raise RuntimeError('Aim failed')
-                time.sleep(.51)
-                reply = json.loads(run(sys.executable, str(a.client),'--port','20180','drag','--source','eye_hand',
-                                       '--hand','right','--path',json.dumps(path),'--hold-before-ms','270',
-                                       '--hold-after-ms','180','--wait'))
-                if not reply.get('ok'):
-                    raise RuntimeError(str(reply.get('error')))
+                # The simulator rejects simultaneous actions. Hand off without a CLI restart between them.
+                pointer.set_gaze(x,y,lease_ms=1500)
+                time.sleep(.55)
+                pointer.release_gaze()
+                try:
+                    pointer.drag('eye_hand','right',path,hold_before_ms=270,hold_after_ms=180,wait=True)
+                except sdk['ClientError'] as error:
+                    if error.kind != 'action_failed' or 'guest viewport changed' not in str(error):
+                        raise
+                    # Count the attempted partial gesture once, never retry it silently.
+                    host_failures.append(num+1)
+                    with (a.out/'host-errors.txt').open('a',encoding='utf-8') as failures:
+                        failures.write(f'{num+1} {json.dumps(error.as_json())}\n')
                 num += 1
                 time.sleep(.65)
                 current = log(marker)
@@ -118,11 +123,11 @@ def main():
     bad = [line for line in errors.splitlines() if PKG in line and pid in line]
     stable = adb('shell','pidof',PKG)==pid and not bad
     result = dict(seconds=elapsed,sha256=digest,pid=pid,stable=stable,errors=bad,inputs=num,
-                  matched=matches,missed=missed,unmatched=wrong,jams=jams,snaps=snaps,
+                  hostFailures=host_failures,matched=matches,missed=missed,unmatched=wrong,jams=jams,snaps=snaps,
                   pssMiB=dict(min=min(pss),max=max(pss),start=pss[0],end=pss[-1]))
     print(result,flush=True)
     (a.out/'summary.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
-    if not stable or matches != num or not jams or not snaps:
+    if not stable or host_failures or matches != num or not jams or not snaps:
         raise SystemExit(1)
 
 
