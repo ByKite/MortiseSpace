@@ -55,6 +55,7 @@ import java.util.Locale
 @Composable
 fun ParamWorkshopWindow(modifier: Modifier = Modifier) {
     val state by MortiseStudioStore.state.collectAsState()
+    if (state.trial != null) return TrialPanel(modifier, state, lesson = false)
     val context = LocalContext.current
     val scroll = rememberScrollState()
     val params = state.params
@@ -111,7 +112,7 @@ fun ParamWorkshopWindow(modifier: Modifier = Modifier) {
         Spacer(Modifier.height(6.dp))
 
         // Real-time Selected-Part Dimension Strip
-        if (selectedPart != null) {
+        if (selectedPart != null && !state.blindExamMode) {
             val pb = selectedPart.mesh.boundsMm
             Row(
                 modifier = Modifier
@@ -276,7 +277,7 @@ fun ParamWorkshopWindow(modifier: Modifier = Modifier) {
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "实体剖切与颈部实测",
+                            text = "实体剖切与截面计算",
                             color = MortisePalette.WalnutInk,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
@@ -284,7 +285,7 @@ fun ParamWorkshopWindow(modifier: Modifier = Modifier) {
                         val sliceRes = state.sliceResult
                         Text(
                             text = if (state.sliceEnabled && sliceRes != null) {
-                                "实测截面积 ${String.format(Locale.US, "%.0f", sliceRes.totalSectionAreaMm2)} mm² · ${state.sliceAxis.code}=${String.format(Locale.US, "%.1f", sliceRes.planeCoordMm)}mm"
+                                "总截面积 ${String.format(Locale.US, "%.0f", sliceRes.totalSectionAreaMm2)} mm² · ${state.sliceAxis.code}=${String.format(Locale.US, "%.1f", sliceRes.planeCoordMm)}mm"
                             } else {
                                 "切开实木显年轮端面，直观验证暗榫咬合"
                             },
@@ -338,7 +339,7 @@ fun ParamWorkshopWindow(modifier: Modifier = Modifier) {
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = "最薄颈部",
+                            text = "采样最小",
                             color = MortisePalette.ParchmentElevated,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold,

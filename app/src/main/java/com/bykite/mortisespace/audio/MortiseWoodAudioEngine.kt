@@ -79,10 +79,10 @@ object MortiseWoodAudioEngine {
     }
 
     @Synchronized
-    fun play(cue: MortiseSoundCue) {
+    fun play(cue: MortiseSoundCue, slideMm: Float = 1f) {
         val now = runCatching { SystemClock.uptimeMillis() }.getOrElse { System.currentTimeMillis() }
         val minInterval = when (cue) {
-            MortiseSoundCue.SLIDE_GRAIN -> 68L
+            MortiseSoundCue.SLIDE_GRAIN -> (112f - 44f * slideMm).coerceIn(52f, 112f).toLong()
             MortiseSoundCue.PICK_WOOD -> 50L
             MortiseSoundCue.BLOCKED_THUD -> 110L
             MortiseSoundCue.BRASS_CHIME -> 120L

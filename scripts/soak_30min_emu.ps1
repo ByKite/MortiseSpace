@@ -12,12 +12,12 @@ if ([string]::IsNullOrWhiteSpace($ApkPath)) {
     $ApkPath = Join-Path $RepoRoot "app\build\outputs\apk\debug\app-debug.apk"
 }
 if ([string]::IsNullOrWhiteSpace($OutDir)) {
-    $OutDir = Join-Path $RepoRoot "docs\soak_evidence"
+    $OutDir = Join-Path $RepoRoot "build\soak_v3"
 }
 
-$Pkg = "com.bykite.mortisespace"
-$Act = "com.bykite.mortisespace/.LaunchActivity"
-$Action = "com.bykite.mortisespace.DEBUG_CMD"
+$Pkg = "com.bykite.mortisespace.preview"
+$Act = "$Pkg/com.bykite.mortisespace.LaunchActivity"
+$Action = "$Pkg.DEBUG_CMD"
 $Aapt = if ($env:ANDROID_HOME) {
     Join-Path $env:ANDROID_HOME "build-tools\35.0.0\aapt.exe"
 } else {
@@ -60,6 +60,11 @@ $apkBytes = (Get-Item $ApkPath).Length
 $apkSha = (Get-FileHash -Algorithm SHA256 -LiteralPath $ApkPath).Hash
 $aaptDump = (& $Aapt dump badging $ApkPath 2>$null | Select-String -Pattern "^(package:|sdkVersion:|targetSdkVersion:|native-code:)" | ForEach-Object { $_.Line }) -join "`n"
 
+$installed = (& adb -s $Device shell pm path $Pkg | Select-Object -First 1) -replace '^package:', ''
+if (-not $installed -or ((& adb -s $Device shell sha256sum $installed) -split '\s+')[0] -ne $apkSha) {
+    throw "Installed preview package does not match $ApkPath"
+}
+$before = @(& adb -s $Device shell ls /sdcard/Download/MortiseSpaceV3/ 2>$null | Where-Object { $_ -match '\.zip\s*$' }).Count
 Write-Host "[SOAK] === Phase 1: Cold-Start -> Interact + Slice + Export -> Force-Stop -> Relaunch ==="
 & adb -s $Device shell am force-stop $Pkg | Out-Null
 Start-Sleep -Seconds 2
@@ -145,8 +150,8 @@ while ($sw.Elapsed.TotalSeconds -lt $DurationSeconds) {
     }
 
     $j = $joints[$cycle % $joints.Length]
-    $ax = $axes[$cycle % $axes.Length]
-    $comm = $commissions[$cycle % $commissions.Length]
+    $ax = $axes[[math]::Floor($cycle / 6) % $axes.Length]
+    $comm = $commissions[[math]::Floor($cycle / 6) % $commissions.Length]
 
     Send-Cmd @("--es", "cmd", "joint", "--es", "id", $j)
     Start-Sleep -Milliseconds 650
@@ -226,8 +231,14 @@ while ($sw.Elapsed.TotalSeconds -lt $DurationSeconds) {
         Start-Sleep -Milliseconds 1800
     }
 
+    Send-Cmd @("--es", "cmd", "trial", "--ef", "width", $(if ($cycle % 2) { "48" } else { "36" }))
+    foreach ($step in @("x:5", "z:6", "z:12", "x:18", "z:0", "x:0", "z:0")) {
+        $id, $target = $step.Split(":")
+        Send-Cmd @("--es", "cmd", "trial_move", "--es", "id", "rail_$id", "--ef", "value", $target)
+        Start-Sleep -Milliseconds 200
+    }
     $cycle++
-    Start-Sleep -Seconds 14
+    Start-Sleep -Seconds 10
 }
 
 $finalElapsed = [Math]::Round($sw.Elapsed.TotalSeconds, 1)
@@ -242,9 +253,8 @@ $heartbeats.Add([PSCustomObject]@{
     pid = $soakPidEnd
     total_pss_mib = $finalPss
 })
-Send-Cmd @("--es", "cmd", "reset")
-Send-Cmd @("--es", "cmd", "joint", "--es", "id", "zongjiao_corner")
-Send-Cmd @("--es", "cmd", "explode", "--ef", "value", "0.35")
+Send-Cmd @("--es", "cmd", "trial")
+Send-Cmd @("--es", "cmd", "trial_move", "--es", "id", "rail_z", "--ef", "value", "6")
 Start-Sleep -Milliseconds 1200
 Take-Shot $shotEnd
 
@@ -252,17 +262,17 @@ $wallEnd = Get-Date
 $wallEndIso = $wallEnd.ToString("yyyy-MM-ddTHH:mm:sszzz")
 
 $logPath = Join-Path $OutDir "soak_logcat.txt"
-$rawLog = & adb -s $Device logcat -d -v time MortiseSpace:V AndroidRuntime:E *:S 2>$null
+$rawLog = & adb -s $Device logcat -d -v time MortiseSpace:V AndroidRuntime:E ActivityManager:E *:S 2>$null
 Set-Content -LiteralPath $logPath -Value ($rawLog -join "`n") -Encoding UTF8
 
 $crashes = 0
 $anrs = 0
 foreach ($ln in $rawLog) {
-    if ($ln -match "Process: $Pkg") { $crashes++ }
+    if ($ln -match "Process: $Pkg, PID: ($soakPidStart|$firstPid)\b") { $crashes++ }
     if ($ln -match "ANR in $Pkg") { $anrs++ }
 }
 
-$dlList = & adb -s $Device shell ls -la /sdcard/Download/MortiseSpace/ 2>$null
+$dlList = & adb -s $Device shell ls -la /sdcard/Download/MortiseSpaceV3/ 2>$null
 $dlPath = Join-Path $OutDir "downloads_listing.txt"
 Set-Content -LiteralPath $dlPath -Value ($dlList -join "`n") -Encoding UTF8
 $zipCount = ($dlList | Where-Object { $_ -match '\.zip\s*$' }).Count
@@ -278,13 +288,15 @@ $pssDelta = [Math]::Round($pssEnd - $pssStart, 2)
 $csvPath = Join-Path $OutDir "soak_heartbeat.csv"
 $heartbeats | Export-Csv -LiteralPath $csvPath -NoTypeInformation -Encoding UTF8
 
-$passed = ($finalElapsed -ge 1800.0) -and $pidConsistent -and $stoppedCleanly -and ($crashes -eq 0) -and ($anrs -eq 0) -and (-not [string]::IsNullOrEmpty($soakPidEnd))
+$newZips = $zipCount - $before
+$trialObserved = [bool]($rawLog -match "TRIAL pose=CornerTrial\(x=0.0, z=6.0,")
+$passed = $trialObserved -and ($newZips -ge 1 + $exportsTriggered + $fitPacksTriggered) -and ($finalElapsed -ge 1800.0) -and $pidConsistent -and $stoppedCleanly -and ($crashes -eq 0) -and ($anrs -eq 0) -and (-not [string]::IsNullOrEmpty($soakPidEnd))
 $statusStr = if ($passed) { "PASS" } else { "FAIL" }
 
 $summary = [ordered]@{
     status = $statusStr
-    version = "2.0.0"
-    versionCode = 3
+    version = "3.0.0-local"
+    versionCode = 4
     package = $Pkg
     device = $Device
     emulator = "PICO Emulator 6.3.0"
@@ -315,6 +327,8 @@ $summary = [ordered]@{
     exportsTriggered = $exportsTriggered
     fitPacksTriggered = $fitPacksTriggered
     publicDownloadZipCount = $zipCount
+    zipDelta = $newZips
+    trialObserved = $trialObserved
     screenshots = [ordered]@{
         start = [ordered]@{ bytes = (Get-Item $shotStart).Length; file = "01_soak_start.png" }
         mid15m = [ordered]@{ bytes = (Get-Item $shotMid).Length; file = "02_soak_mid_15m.png" }
@@ -327,16 +341,16 @@ $summaryPath = Join-Path $OutDir "soak_summary.json"
 Set-Content -LiteralPath $summaryPath -Value ($summary | ConvertTo-Json -Depth 6) -Encoding UTF8
 
 $durMin = [Math]::Round($finalElapsed / 60.0, 2)
-$newZips = $exportsTriggered + $fitPacksTriggered
+
 $bt = '`'
 $fence = '```'
 $reportLines = @(
-    "# MortiseSpace v2.0.0 30 分钟模拟器连续稳定性与冷启恢复实测报告",
+    "# MortiseSpace v3.0.0-local 30 分钟模拟器连续稳定性与冷启恢复实测报告",
     "",
     "- **结论**：**$statusStr（全程同 PID 连续运行 ${finalElapsed} s、冷启退出重进恢复正常、内存净变 ${pssDelta} MiB、采样日志 ${crashes} 崩溃 ${anrs} ANR）**",
     "- **测试环境**：PICO Emulator 6.3.0（${bt}${Device}${bt}），未清理共享 logcat。",
     "- **版本与二进制核对**：",
-    "  - 版本：${bt}2.0.0${bt}（${bt}versionCode 3${bt}），包名 ${bt}${Pkg}${bt}",
+    "  - 版本：${bt}3.0.0-local${bt}（${bt}versionCode 4${bt}），包名 ${bt}${Pkg}${bt}",
     "  - 受测源码 Commit：${bt}${CommitHash}${bt}",
     "  - 受测 APK：${bt}app-debug.apk${bt}（${apkBytes} bytes，SHA-256：${bt}${apkSha}${bt}）",
     "  - ${bt}aapt${bt} 清单核验：",
@@ -348,7 +362,7 @@ $reportLines = @(
     "- **连续稳态压测指标**：",
     "  - 墙钟窗口：${bt}${wallStartIso}${bt} 至 ${bt}${wallEndIso}${bt}（**实测连续运行 ${finalElapsed} s / ${durMin} 分钟**，满足 >=1800 s 门禁）。",
     "  - 进程一致性：启动 PID ${bt}${soakPidStart}${bt} -> 结束 PID ${bt}${soakPidEnd}${bt}（全部 **$($heartbeats.Count) 次心跳采样 100% 同 PID**）。",
-    "  - 动作覆盖：完成 **${cycle} 轮全流程循环**，覆盖全部 7 款经典榫卯、暗榫透视、X/Y/Z 实体剖切与最薄颈部定位、鲁班锁逆向重装未来死锁预警、素木盲考、3 项工程工单、6 拍导览，以及本轮新增 **${newZips} 次后台异步导出**（${exportsTriggered} 次造物 ${bt}.zip${bt} + ${fitPacksTriggered} 次 5 档公差校准包；${bt}/sdcard/Download/MortiseSpace/${bt} 含历史测试累计实存 **${zipCount} 个 ${bt}.zip${bt} 文件**）。",
+    "  - 动作覆盖：运行 **${cycle} 轮交替脚本**，指令覆盖靠墙案角双向碰撞、全部 7 款经典榫卯、暗榫透视、X/Y/Z 实体剖切与采样最小截面定位、鲁班锁逆向重装未来死锁预警、素木盲考、3 项工程工单、导览第 1、5、6 步，以及本轮新增 **${newZips} 个 ZIP**（请求冷启导出 1 次，循环导出 ${exportsTriggered} 次造物 ${bt}.zip${bt} + ${fitPacksTriggered} 次 5 档公差校准包；${bt}/sdcard/Download/MortiseSpaceV3/${bt} 含历史测试累计实存 **${zipCount} 个 ${bt}.zip${bt} 文件**）。",
     "  - 内存曲线（TOTAL PSS）：起始 **${pssStart} MiB** -> 最小 **${pssMin} MiB** -> 中位数 **${pssMed} MiB** -> 峰值 **${pssMax} MiB** -> 结束 **${pssEnd} MiB**（全程净变化 **${pssDelta} MiB**）。",
     "  - 日志与异常统计：未清空共享 logcat，${bt}soak_logcat.txt${bt} 为压测末段环形缓冲摘录；其中 ${bt}FATAL EXCEPTION${bt}（${bt}${Pkg}${bt}）= ${bt}${crashes}${bt}，${bt}ANR${bt}（${bt}${Pkg}${bt}）= ${bt}${anrs}${bt}。"
 )

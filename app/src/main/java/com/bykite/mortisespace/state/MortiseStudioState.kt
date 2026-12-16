@@ -44,6 +44,8 @@ import com.bykite.mortisespace.mortisecore.SliceAxis
 import com.bykite.mortisespace.mortisecore.SolveStep
 import com.bykite.mortisespace.mortisecore.SpatialDragAxisMapper
 import com.bykite.mortisespace.mortisecore.Vec3f
+import com.bykite.mortisespace.mortisecore.CornerTrial
+import com.bykite.mortisespace.mortisecore.SweepResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -116,7 +118,23 @@ data class StageCameraState(
     val autoRotate: Boolean = false,
 )
 
+data class BenchTrial(
+    val pose: CornerTrial,
+    val hit: SweepResult,
+    val prediction: Boolean? = null,
+    val inspected: Boolean = false,
+    val jam: SweepResult? = null,
+    val autoInspect: Boolean = false,
+) {
+    val stopped get() = jam != null
+    val returning get() = jam != null && jam.axis != PullAxis.POS_X
+    val cleared get() = hit.canPullOut
+    val solved get() = pose.x >= 12f
+    val atStop get() = pose.z >= pose.limit - .001f
+}
+
 data class MortiseStudioUiState(
+    val trial: BenchTrial? = null,
     val jointType: JointType = JointType.ZONGJIAO_CORNER,
     val params: JointParams = JointParams(),
     val assembly: MortiseAssembly,
@@ -176,7 +194,7 @@ object MortiseStudioStore {
 
     private const val TAG = "MortiseSpace"
     private const val PREFS_NAME = "mortisespace_v2_prefs"
-    const val DEBUG_ACTION = "com.bykite.mortisespace.DEBUG_CMD"
+    const val DEBUG_ACTION = "com.bykite.mortisespace.preview.DEBUG_CMD"
 
     private val ioExecutor = Executors.newSingleThreadExecutor { job ->
         Thread(job, "MortiseStudioIO").apply { isDaemon = true }
@@ -266,7 +284,83 @@ object MortiseStudioStore {
         return SectionAnalyzer.sliceAssembly(assembly, axis, normPos)
     }
 
+    private var workshop: MortiseStudioUiState? = null
+
+    fun startTrial(width: Float = 36f, limit: Float = 12f) {
+        if (state.value.exportInProgress || width !in listOf(36f, 42f, 48f) || limit !in listOf(12f, 18f)) return
+        if (state.value.tourActive) stopQuickTour()
+        val cur = state.value
+        if (cur.trial == null) {
+            val camera = cameraState.value
+            workshop = cur.copy(liveDragPartId = null, liveDragAxis = null, liveDragOffsetMm = 0f,
+                blockedFeedback = null, stageYawDeg = camera.yawDeg, stagePitchDeg = camera.pitchDeg,
+                userScale = camera.userScale)
+        }
+        val p = JointParams(beamWidthMm = width)
+        val a = MortiseJointFactory.generate(JointType.ZONGJIAO_CORNER, p)
+        val pose = CornerTrial(limit = limit)
+        _cameraState.value = StageCameraState(-43f, 24f, .925f)
+        _state.value = MortiseStudioUiState(
+            trial = BenchTrial(pose, pose.obstruction(a)), params = p, assembly = a,
+            constraintGraph = AssemblyConstraintGraph.build(a), evaluation = MechanicsEvaluator.evaluate(a),
+            solvePlan = InterferenceEngine.solveDisassembly(a).orEmpty(),
+            commissionReports = DesignCommissionEvaluator.evaluateAll(a),
+            stageYawDeg = -43f, userScale = .925f, meshRevision = cur.meshRevision + 1, showRuler = false,
+            soundMuted = cur.soundMuted, masteredStarsByJoint = cur.masteredStarsByJoint,
+            completedCommissions = cur.completedCommissions,
+        )
+    }
+
+    fun leaveTrial() {
+        val old = workshop ?: return
+        workshop = null
+        _cameraState.value = StageCameraState(old.stageYawDeg, old.stagePitchDeg, old.userScale, old.autoRotate)
+        _state.value = old.copy(meshRevision = state.value.meshRevision + 1, soundMuted = state.value.soundMuted)
+    }
+
+    fun predict(clear: Boolean) {
+        _state.update { cur ->
+            val trial = cur.trial ?: return@update cur
+            if (trial.prediction != null || trial.inspected) cur else cur.copy(trial = trial.copy(prediction = clear))
+        }
+    }
+
+    fun moveTrial(id: String, target: Float): Boolean {
+        val cur = state.value
+        val old = cur.trial ?: return false
+        if (id != "rail_x" && id != "rail_z" || !target.isFinite()) return false
+        val pose = old.pose.move(cur.assembly, id, target)
+        val hit = if (pose == old.pose) old.hit else pose.obstruction(cur.assembly)
+        val x = id == "rail_x"
+        val value = if (x) pose.x else pose.z
+        val delta = target.coerceIn(0f, if (x) 45f else pose.limit) - value
+        val jam = when {
+            delta < -.001f -> pose.obstruction(cur.assembly, if (x) PullAxis.NEG_X else PullAxis.NEG_Z)
+            delta > .001f && x -> hit
+            else -> null
+        }
+        val auto = !hit.canPullOut && (old.autoInspect || jam == hit && !old.stopped && !cur.xrayMode)
+        val next = old.copy(pose = pose, hit = hit, jam = jam, autoInspect = auto,
+            inspected = old.inspected || jam != null || target > .1f)
+        if (next == old && id == cur.selectedPartId) return next.stopped
+        _state.value = cur.copy(trial = next, selectedPartId = id,
+            xrayMode = auto || cur.xrayMode && !old.autoInspect)
+        when {
+            next.stopped && old.jam?.axis != jam?.axis -> MortiseWoodAudioEngine.play(MortiseSoundCue.BLOCKED_THUD)
+            next.cleared && !old.cleared || next.solved && !old.solved ->
+                MortiseWoodAudioEngine.play(MortiseSoundCue.SNAP_LOCK)
+            next.atStop && !old.atStop || value == 0f && pose != old.pose ->
+                MortiseWoodAudioEngine.play(MortiseSoundCue.PICK_WOOD)
+            pose != old.pose -> {
+                val distance = kotlin.math.abs(value - if (x) old.pose.x else old.pose.z)
+                MortiseWoodAudioEngine.play(MortiseSoundCue.SLIDE_GRAIN, distance)
+            }
+        }
+        return next.stopped
+    }
+
     fun selectJoint(type: JointType) {
+        leaveTrial()
         _state.update { cur ->
             val assembly = MortiseJointFactory.generate(type, cur.params)
             val graph = AssemblyConstraintGraph.build(assembly)
@@ -390,6 +484,7 @@ object MortiseStudioStore {
             val next = enabled ?: !cur.xrayMode
             cur.copy(
                 xrayMode = next,
+                trial = cur.trial?.copy(autoInspect = false),
                 statusBannerZh = if (next) {
                     "已开启透视轮廓：只绘真实结构折痕，清晰呈现内部暗榫咬合。"
                 } else {
@@ -454,7 +549,7 @@ object MortiseStudioStore {
                 sliceNormalizedPos = bestNorm,
                 sliceResult = sliceRes,
                 meshRevision = cur.meshRevision + 1L,
-                statusBannerZh = "已定位 ${cur.sliceAxis.labelZh}最薄颈部截面（${(bestNorm * 100).toInt()}% 处 · 实测面积 ${String.format(Locale.US, "%.0f", minArea)} mm²）。",
+                statusBannerZh = "已定位 ${cur.sliceAxis.labelZh}采样最小总截面（${(bestNorm * 100).toInt()}% 处 · 截面面积 ${String.format(Locale.US, "%.0f", minArea)} mm²）。",
             )
         }
         MortiseWoodAudioEngine.play(MortiseSoundCue.PICK_WOOD)
@@ -495,6 +590,8 @@ object MortiseStudioStore {
             val freshSession = ChallengeEngine.initialState()
             cur.copy(
                 blindExamMode = next,
+                selectedPartId = null,
+                tourActive = false,
                 leftTab = LeftTab.CHALLENGE,
                 interactionMode = StageInteractionMode.DIRECT_PULL,
                 explodeProgress = 0f,
@@ -604,6 +701,7 @@ object MortiseStudioStore {
     }
 
     fun setLeftTab(tab: LeftTab) {
+        if (tab != LeftTab.CHALLENGE && state.value.blindExamMode) toggleBlindExamMode(false)
         _state.update { cur ->
             val selected = pickSelectablePartId(cur)
             cur.copy(
@@ -741,7 +839,7 @@ object MortiseStudioStore {
             )
             when (outcome) {
                 is ChallengeActionOutcome.Extracted -> {
-                    cueToPlay = if (part.isKeyPart) MortiseSoundCue.BRASS_CHIME else MortiseSoundCue.SNAP_LOCK
+                    cueToPlay = if (part.isKeyPart && !cur.blindExamMode) MortiseSoundCue.BRASS_CHIME else MortiseSoundCue.SNAP_LOCK
                     val remaining = cur.assembly.parts.filter { it.id !in nextSession.removedParts }
                     val solved = nextSession.phase == ChallengePhase.DISASSEMBLY_COMPLETE
                     val nextSelected = if (solved) null else remaining.firstOrNull()?.id
@@ -772,7 +870,7 @@ object MortiseStudioStore {
                         attemptCount = nextSession.disassemblyAttempts + nextSession.reassemblyAttempts,
                         blockedCount = nextSession.disassemblyBlocked + nextSession.reassemblyBlocked,
                         challengeSolved = solved,
-                        selectedPartId = nextSelected,
+                        selectedPartId = if (cur.blindExamMode) null else nextSelected,
                         blockedFeedback = null,
                         activeHint = null,
                         liveDragPartId = null,
@@ -853,7 +951,7 @@ object MortiseStudioStore {
                 challengeSession = nextSession,
                 removedParts = nextSession.removedParts,
                 challengeSolved = false,
-                selectedPartId = firstOutside,
+                selectedPartId = if (cur.blindExamMode) null else firstOutside,
                 blockedFeedback = null,
                 activeHint = null,
                 liveDragPartId = null,
@@ -897,7 +995,7 @@ object MortiseStudioStore {
         )
         return when (outcome) {
             is ChallengeActionOutcome.Inserted -> {
-                val cue = if (part.isKeyPart) MortiseSoundCue.BRASS_CHIME else MortiseSoundCue.SNAP_LOCK
+                val cue = if (part.isKeyPart && !cur.blindExamMode) MortiseSoundCue.BRASS_CHIME else MortiseSoundCue.SNAP_LOCK
                 val masterDone = nextSession.phase == ChallengePhase.MASTER_COMPLETE
                 val nextSelected = if (masterDone) {
                     null
@@ -932,7 +1030,7 @@ object MortiseStudioStore {
                     attemptCount = nextSession.disassemblyAttempts + nextSession.reassemblyAttempts,
                     blockedCount = nextSession.disassemblyBlocked + nextSession.reassemblyBlocked,
                     challengeSolved = masterDone,
-                    selectedPartId = nextSelected,
+                    selectedPartId = if (cur.blindExamMode) null else nextSelected,
                     blockedFeedback = null,
                     activeHint = null,
                     liveDragPartId = null,
@@ -1062,6 +1160,7 @@ object MortiseStudioStore {
     // --- 15-Second Single-Joint Causal Guided Tour ("拔不出来的木头") ---
 
     fun startQuickTour() {
+        if (state.value.blindExamMode || state.value.trial != null) return
         _state.update { cur ->
             cur.copy(
                 tourActive = true,
@@ -1195,7 +1294,7 @@ object MortiseStudioStore {
                 attemptCount = 0,
                 blockedCount = 0,
                 challengeSolved = false,
-                selectedPartId = cur.assembly.parts.lastOrNull()?.id,
+                selectedPartId = if (cur.blindExamMode) null else cur.assembly.parts.lastOrNull()?.id,
                 blockedFeedback = null,
                 activeHint = null,
                 liveDragPartId = null,
@@ -1282,6 +1381,7 @@ object MortiseStudioStore {
     }
 
     private fun pickSelectablePartId(state: MortiseStudioUiState): String? {
+        if (state.blindExamMode) return state.selectedPartId
         val phase = state.challengeSession.phase
         return if (phase == ChallengePhase.REASSEMBLY) {
             state.selectedPartId?.takeIf { it in state.removedParts }
@@ -1472,7 +1572,7 @@ object MortiseStudioStore {
     }
 
     /**
-     * Publishes ZIP into public `Downloads/MortiseSpace/` via MediaStore.
+     * Publishes ZIP into public `Downloads/MortiseSpaceV3/` via MediaStore.
      * Strictly verifies `openOutputStream(uri) != null` and deletes orphan rows on failure (fixes B2).
      */
     private fun publishZipToPublicDownloads(context: Context, filename: String, bytes: ByteArray): String? {
@@ -1483,7 +1583,7 @@ object MortiseStudioStore {
             val values = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, filename)
                 put(MediaStore.Downloads.MIME_TYPE, "application/zip")
-                put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/MortiseSpace")
+                put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/MortiseSpaceV3")
                 put(MediaStore.Downloads.IS_PENDING, 1)
             }
             val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
@@ -1494,7 +1594,7 @@ object MortiseStudioStore {
             values.clear()
             values.put(MediaStore.Downloads.IS_PENDING, 0)
             resolver.update(uri, values, null, null)
-            "Downloads/MortiseSpace/$filename"
+            "Downloads/MortiseSpaceV3/$filename"
         }.onFailure { err ->
             Log.e(TAG, "publishZipToPublicDownloads fallback (private snapshot preserved): ${err.message}")
             insertedUri?.let { orphan -> runCatching { resolver.delete(orphan, null, null) } }
@@ -1536,6 +1636,13 @@ object MortiseStudioStore {
                 val cmd = intent.getStringExtra("cmd") ?: return
                 Log.e(TAG, "DEBUG_CMD received cmd=$cmd")
                 when (cmd) {
+                    "trial" -> startTrial(intent.getFloatExtra("width", 36f), intent.getFloatExtra("limit", 12f))
+                    "trial_move" -> {
+                        moveTrial(intent.getStringExtra("id") ?: return, intent.getFloatExtra("value", 0f))
+                        val trial = state.value.trial ?: return
+                        Log.e(TAG, "TRIAL pose=${trial.pose} clear=${trial.cleared} area=${trial.hit.contactPatch?.areaMm2}")
+                    }
+                    "workshop" -> leaveTrial()
                     "joint" -> {
                         val id = intent.getStringExtra("id") ?: return
                         JointType.entries.firstOrNull { it.id == id }?.let { selectJoint(it) }

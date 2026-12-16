@@ -1,5 +1,10 @@
 package com.bykite.mortisespace.render
 
+import android.content.res.AssetManager
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Bitmap
 import android.util.Log
 import java.util.concurrent.Callable
@@ -40,10 +45,10 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Pure-Kotlin procedural PBR 2.0 woodcraft material library (albedo + micro-relief tangent normal +
+ * Offline PBR woodcraft material library (albedo + micro-relief tangent normal +
  * per-pore roughness + cavity AO LUT + concentric end-grain caps + brushed brass).
  *
- * All GPU resources are created once and marked `.toGlobal()` for zero native leaks across 30-min soak.
+ * All GPU resources are created once and marked `.toGlobal()`.
  */
 object ProceduralMaterialLibrary {
 
@@ -59,19 +64,18 @@ object ProceduralMaterialLibrary {
     private data class PrewarmedBitmaps(
         val aoLut: Bitmap,
         val speciesMaps: Map<WoodSpecies, PbrMapTriple>,
-        val endGrainMaps: Map<WoodSpecies, PbrMapTriple>,
         val plinthMaps: PbrMapTriple,
     )
 
     /**
-     * Pre-computes all procedural PBR 2.0 Bitmaps off the UI thread on parallel daemon workers.
-     * Safe to invoke early from Application.onCreate() so SpatialView.initial uploads textures in <300ms (zero ANR).
+     * Pre-computes all offline PBR Bitmaps off the UI thread on parallel daemon workers.
+     * Safe to invoke early from Application.onCreate().
      */
-    fun prewarmBitmapsAsync() {
-        getOrStartPrewarmFuture()
+    fun prewarmBitmapsAsync(assets: AssetManager) {
+        getOrStartPrewarmFuture(assets)
     }
 
-    private fun getOrStartPrewarmFuture(): Future<PrewarmedBitmaps> {
+    private fun getOrStartPrewarmFuture(assets: AssetManager): Future<PrewarmedBitmaps> {
         prewarmFuture?.let { return it }
         synchronized(this) {
             prewarmFuture?.let { return it }
@@ -87,15 +91,11 @@ object ProceduralMaterialLibrary {
                     val aoFuture = pool.submit(Callable { generateAoLutBitmap() })
                     val plinthFuture = pool.submit(Callable { generatePlinthMaps() })
                     val spFutures = WoodSpecies.entries.associateWith { sp ->
-                        pool.submit(Callable { generateSpeciesMaps(sp) })
-                    }
-                    val endFutures = WoodSpecies.entries.associateWith { sp ->
-                        pool.submit(Callable { generateEndGrainMaps(sp) })
+                        pool.submit(Callable { generateSpeciesMaps(assets, sp) })
                     }
                     val result = PrewarmedBitmaps(
                         aoLut = aoFuture.get(),
                         speciesMaps = spFutures.mapValues { it.value.get() },
-                        endGrainMaps = endFutures.mapValues { it.value.get() },
                         plinthMaps = plinthFuture.get(),
                     )
                     Log.e(TAG, "ProceduralMaterialLibrary bitmaps prewarmed off-thread in ${System.currentTimeMillis() - t0}ms (size=${TEX_SIZE}px)")
@@ -166,7 +166,7 @@ object ProceduralMaterialLibrary {
             minFilter = SamplerMinFilter.LINEAR
         }
 
-        val pre = getOrStartPrewarmFuture().get()
+        val pre = checkNotNull(prewarmFuture).get()
         val gpuStartMs = System.currentTimeMillis()
 
         val aoLutTex = createGlobalTexture("tex_cavity_ao_lut", pre.aoLut, srgb = false, mipmaps = false)
@@ -186,21 +186,20 @@ object ProceduralMaterialLibrary {
             val normalParam = MaterialTextureParameter(normalTex, repeatSampler, 0)
             val roughParam = MaterialTextureParameter(roughTex, repeatSampler, 0)
 
-            val endMaps = pre.endGrainMaps[species]!!
-            val endAlbedoTex = createGlobalTexture("tex_${species.id}_end_albedo", endMaps.albedo, srgb = true, mipmaps = true)
-            val endNormalTex = createGlobalTexture("tex_${species.id}_end_normal", endMaps.normal, srgb = false, mipmaps = true)
-            textures["${species.id}_end_albedo"] = endAlbedoTex
-            textures["${species.id}_end_normal"] = endNormalTex
-
             val (roughScalar, metalScalar, normalScale, tint) = when (species) {
-                WoodSpecies.BLACK_WALNUT -> Quadruple(0.46f, 0.03f, 0.56f, Color4(1.0f, 0.97f, 0.93f, 1.0f))
-                WoodSpecies.ROSEWOOD -> Quadruple(0.36f, 0.04f, 0.52f, Color4(1.0f, 0.96f, 0.91f, 1.0f))
-                WoodSpecies.MAPLE -> Quadruple(0.42f, 0.02f, 0.44f, Color4(1.0f, 0.99f, 0.95f, 1.0f))
+                WoodSpecies.BLACK_WALNUT -> Quadruple(0.88f, 0f, 0.29f, Color4(1.0f, 0.68f, 0.46f, 1f))
+                WoodSpecies.ROSEWOOD -> Quadruple(0.82f, 0f, 0.34f, Color4(1.0f, 0.84f, 0.73f, 1f))
+                WoodSpecies.MAPLE -> Quadruple(0.88f, 0f, 0.30f, Color4(0.84f, 0.72f, 0.56f, 1f))
                 WoodSpecies.BRUSHED_BRASS -> Quadruple(0.26f, 0.72f, 0.62f, Color4(1.0f, 0.96f, 0.84f, 1.0f))
             }
 
             fun configureBasePbr(mat: PhysicallyBasedMaterial) {
                 mat.setBaseColorTextureParameter(albedoParam)
+                // A small diffuse floor retains the grain against dim passthrough backgrounds.
+                if (species != WoodSpecies.BRUSHED_BRASS) {
+                    mat.setEmissiveTextureParameter(albedoParam)
+                    mat.setEmissiveColor(Color4(.095f, .073f, .054f, 1f))
+                }
                 mat.setNormalTextureParameter(normalParam)
                 mat.setRoughnessTextureParameter(roughParam)
                 mat.setAmbientOcclusionTextureParameter(aoParam)
@@ -226,7 +225,7 @@ object ProceduralMaterialLibrary {
                 setBaseColor(tint)
                 setRoughness((roughScalar - 0.10f).coerceAtLeast(0.15f))
                 setMetallic(metalScalar)
-                setEmissiveColor(Color4(0.095f, 0.072f, 0.026f, 1.0f))
+                setEmissiveColor(Color4(.18f, .122f, .068f, 1.0f))
                 toGlobal()
             }
 
@@ -252,9 +251,9 @@ object ProceduralMaterialLibrary {
 
             // 5. Selective-transparency & X-ray glass-amber timber
             val xrayColor = when (species) {
-                WoodSpecies.BLACK_WALNUT -> Color4(0.60f, 0.45f, 0.36f, 0.22f)
-                WoodSpecies.ROSEWOOD -> Color4(0.92f, 0.50f, 0.32f, 0.24f)
-                WoodSpecies.MAPLE -> Color4(0.96f, 0.87f, 0.70f, 0.22f)
+                WoodSpecies.BLACK_WALNUT -> Color4(0.60f, 0.45f, 0.36f, 0.52f)
+                WoodSpecies.ROSEWOOD -> Color4(0.92f, 0.50f, 0.32f, 0.49f)
+                WoodSpecies.MAPLE -> Color4(0.96f, 0.87f, 0.70f, 0.46f)
                 WoodSpecies.BRUSHED_BRASS -> Color4(0.98f, 0.83f, 0.40f, 0.36f)
             }
             xrayGhostMaterials[species] = PhysicallyBasedMaterial.create(BlendingMode.TRANSPARENT).apply {
@@ -271,10 +270,10 @@ object ProceduralMaterialLibrary {
 
             // 6. Live cross-section concentric end-grain cap material
             sectionCapMaterials[species] = PhysicallyBasedMaterial.create(BlendingMode.OPAQUE).apply {
-                setBaseColor(Color4(1.0f, 0.96f, 0.90f, 1.0f))
-                setBaseColorTextureParameter(MaterialTextureParameter(endAlbedoTex, repeatSampler, 0))
-                setNormalTextureParameter(MaterialTextureParameter(endNormalTex, repeatSampler, 0))
-                setNormalScale(0.68f)
+                setBaseColor(tint)
+                setBaseColorTextureParameter(albedoParam)
+                setNormalTextureParameter(normalParam)
+                setNormalScale(0.26f)
                 setRoughness(if (species == WoodSpecies.BRUSHED_BRASS) 0.26f else 0.54f)
                 setMetallic(metalScalar)
                 setSpecularAntiAliasingVariance(0.18f)
@@ -355,8 +354,8 @@ object ProceduralMaterialLibrary {
         }
 
         contactPatchMaterial = UnlitMaterial.create(BlendingMode.TRANSPARENT).apply {
-            setBaseColor(Color4(1.0f, 0.28f, 0.16f, 0.54f))
-            setOpacity(0.54f)
+            setBaseColor(Color4(1.0f, 0.085f, 0.028f, 1f))
+            setOpacity(1f)
             setDepthWrite(false)
             setDepthTest(false)
             setCullingMode(MaterialCullingMode.NONE)
@@ -432,16 +431,8 @@ object ProceduralMaterialLibrary {
         val nowMs = System.currentTimeMillis()
         Log.e(
             TAG,
-            "ProceduralMaterialLibrary v2.0 initialized in ${nowMs - startMs}ms (wait=${gpuStartMs - startMs}ms, gpu=${nowMs - gpuStartMs}ms, PBR 2.0 ${TEX_SIZE}px)",
+            "ProceduralMaterialLibrary v3.0 initialized in ${nowMs - startMs}ms (wait=${gpuStartMs - startMs}ms, gpu=${nowMs - gpuStartMs}ms, wood atlas 1024px)",
         )
-    }
-
-    /**
-     * Resolves display species cleanly when Blind Exam ("素木盲考") hides the brass key hint.
-     */
-    fun effectiveSpecies(species: WoodSpecies, blindExamMode: Boolean, isKeyPart: Boolean): WoodSpecies {
-        if (!blindExamMode) return species
-        return if (isKeyPart || species == WoodSpecies.BRUSHED_BRASS) WoodSpecies.MAPLE else species
     }
 
     fun materialFor(
@@ -496,60 +487,30 @@ object ProceduralMaterialLibrary {
         return tex
     }
 
-    private fun generateSpeciesMaps(species: WoodSpecies): PbrMapTriple {
+    private fun generateSpeciesMaps(assets: AssetManager, species: WoodSpecies): PbrMapTriple {
+        if (species != WoodSpecies.BRUSHED_BRASS) {
+            val end = generateEndGrainMaps(species)
+            // PICO samples the bitmap from the bottom. Put the end face at high V.
+            fun atlas(map: String, cap: Bitmap): Bitmap {
+                val photo = assets.open("wood/${species.id}_$map.jpg").use { checkNotNull(BitmapFactory.decodeStream(it)) }
+                val n = if (map == "Diffuse") 1024 else 512
+                val atlas = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+                val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+                Canvas(atlas).apply {
+                    drawBitmap(photo, null, Rect(0, n/4, n, n), paint)
+                    drawBitmap(cap, null, Rect(0, 0, n, n/4), paint)
+                }
+                photo.recycle()
+                cap.recycle()
+                return atlas
+            }
+            return PbrMapTriple(atlas("Diffuse", end.albedo), atlas("nor_gl", end.normal), atlas("Rough", end.roughness))
+        }
         val albedoPx = IntArray(TEX_SIZE * TEX_SIZE)
         val roughPx = IntArray(TEX_SIZE * TEX_SIZE)
         val height = FloatArray(TEX_SIZE * TEX_SIZE)
-
-        val normalStrength: Float
-        when (species) {
-            WoodSpecies.BLACK_WALNUT -> {
-                fillWoodMaps(
-                    albedoPx, roughPx, height,
-                    seed = 101,
-                    cLight = floatArrayOf(148f, 102f, 70f),
-                    cDark = floatArrayOf(68f, 42f, 26f),
-                    cPore = floatArrayOf(38f, 22f, 14f),
-                    ringFreq = 9.0f,
-                    warpAmp = 1.65f,
-                    poreStrength = 0.28f,
-                    baseRough = 0.44f,
-                )
-                normalStrength = 1.85f
-            }
-            WoodSpecies.ROSEWOOD -> {
-                fillWoodMaps(
-                    albedoPx, roughPx, height,
-                    seed = 202,
-                    cLight = floatArrayOf(212f, 122f, 66f),
-                    cDark = floatArrayOf(122f, 48f, 26f),
-                    cPore = floatArrayOf(74f, 24f, 14f),
-                    ringFreq = 11.0f,
-                    warpAmp = 1.95f,
-                    poreStrength = 0.24f,
-                    baseRough = 0.34f,
-                )
-                normalStrength = 1.65f
-            }
-            WoodSpecies.MAPLE -> {
-                fillWoodMaps(
-                    albedoPx, roughPx, height,
-                    seed = 303,
-                    cLight = floatArrayOf(238f, 210f, 168f),
-                    cDark = floatArrayOf(196f, 160f, 114f),
-                    cPore = floatArrayOf(164f, 126f, 82f),
-                    ringFreq = 8.0f,
-                    warpAmp = 1.25f,
-                    poreStrength = 0.14f,
-                    baseRough = 0.40f,
-                )
-                normalStrength = 1.25f
-            }
-            WoodSpecies.BRUSHED_BRASS -> {
-                fillBrushedBrassMaps(albedoPx, roughPx, height, seed = 404)
-                normalStrength = 1.95f
-            }
-        }
+        val normalStrength = 1.95f
+        fillBrushedBrassMaps(albedoPx, roughPx, height, seed = 808)
 
         val albedoBmp = Bitmap.createBitmap(TEX_SIZE, TEX_SIZE, Bitmap.Config.ARGB_8888).apply {
             setPixels(albedoPx, 0, TEX_SIZE, 0, 0, TEX_SIZE, TEX_SIZE)
@@ -561,79 +522,73 @@ object ProceduralMaterialLibrary {
         return PbrMapTriple(albedoBmp, normalBmp, roughBmp)
     }
 
-    /**
-     * Generates true concentric annual growth-ring end-grain textures for live cross-section caps.
-     */
     private fun generateEndGrainMaps(species: WoodSpecies): PbrMapTriple {
-        val albedoPx = IntArray(TEX_SIZE * TEX_SIZE)
-        val roughPx = IntArray(TEX_SIZE * TEX_SIZE)
-        val height = FloatArray(TEX_SIZE * TEX_SIZE)
+        val size = 256
+        val albedoPx = IntArray(size * size)
+        val roughPx = IntArray(size * size)
+        val height = FloatArray(size * size)
 
-        if (species == WoodSpecies.BRUSHED_BRASS) {
-            fillBrushedBrassMaps(albedoPx, roughPx, height, seed = 808)
-        } else {
-            val (cLight, cDark, cRay) = when (species) {
-                WoodSpecies.BLACK_WALNUT -> Triple(
-                    floatArrayOf(132f, 88f, 58f),
-                    floatArrayOf(58f, 35f, 22f),
-                    floatArrayOf(154f, 110f, 76f),
+        val (cLight, cDark, cRay) = when (species) {
+            WoodSpecies.BLACK_WALNUT -> Triple(
+                floatArrayOf(126f, 116f, 102f),
+                floatArrayOf(61f, 52f, 45f),
+                floatArrayOf(146f, 133f, 116f),
+            )
+            WoodSpecies.ROSEWOOD -> Triple(
+                floatArrayOf(189f, 128f, 91f),
+                floatArrayOf(105f, 54f, 32f),
+                floatArrayOf(214f, 132f, 78f),
+            )
+            else -> Triple(
+                floatArrayOf(234f, 216f, 184f),
+                floatArrayOf(180f, 149f, 115f),
+                floatArrayOf(242f, 218f, 178f),
+            )
+        }
+        val twoPi = (2.0 * PI).toFloat()
+        val seed = 610 + species.ordinal * 37
+        for (py in 0 until size) {
+            val v = py.toFloat() / size
+            val dy = v - 0.17f
+            for (px in 0 until size) {
+                val u = px.toFloat() / size
+                val dx = u - 0.13f
+                val idx = py * size + px
+                val radius = sqrt(dx * dx + dy * dy)
+                val angle = atan2(dy.toDouble(), dx.toDouble()).toFloat()
+
+                val nWarp = periodicNoise(u, v, 4, 4, seed)
+                val nFine = periodicNoise(u, v, 131, 131, seed + 19)
+                val ringVal = 0.5f + 0.5f * sin((radius * 18f + (nWarp - 0.5f) * 0.65f) * twoPi)
+                val ringSharp = 0.74f - 0.31f * ringVal * ringVal * ringVal - (nFine - .72f).coerceAtLeast(0f) * 1.7f
+                val rayMask = (0.5f + 0.5f * sin(angle * 105f + nWarp * 1.4f)).let { it * it * it } * 0.11f
+
+                var r = lerp(cDark[0], cLight[0], ringSharp)
+                var g = lerp(cDark[1], cLight[1], ringSharp)
+                var b = lerp(cDark[2], cLight[2], ringSharp)
+                r = lerp(r, cRay[0], rayMask) + (nFine - 0.5f) * 16f
+                g = lerp(g, cRay[1], rayMask) + (nFine - 0.5f) * 14f
+                b = lerp(b, cRay[2], rayMask) + (nFine - 0.5f) * 11f
+
+                albedoPx[idx] = packRgb(
+                    r.toInt().coerceIn(0, 255),
+                    g.toInt().coerceIn(0, 255),
+                    b.toInt().coerceIn(0, 255),
                 )
-                WoodSpecies.ROSEWOOD -> Triple(
-                    floatArrayOf(194f, 108f, 56f),
-                    floatArrayOf(102f, 38f, 20f),
-                    floatArrayOf(214f, 132f, 78f),
-                )
-                else -> Triple(
-                    floatArrayOf(228f, 198f, 152f),
-                    floatArrayOf(178f, 138f, 92f),
-                    floatArrayOf(242f, 218f, 178f),
-                )
-            }
-            val twoPi = (2.0 * PI).toFloat()
-            val seed = 610 + species.ordinal * 37
-            for (py in 0 until TEX_SIZE) {
-                val v = py.toFloat() / TEX_SIZE
-                val dy = v - 0.5f
-                for (px in 0 until TEX_SIZE) {
-                    val u = px.toFloat() / TEX_SIZE
-                    val dx = u - 0.5f
-                    val idx = py * TEX_SIZE + px
-                    val radius = sqrt(dx * dx + dy * dy)
-                    val angle = atan2(dy.toDouble(), dx.toDouble()).toFloat()
-
-                    val nWarp = periodicNoise(u, v, 4, 4, seed)
-                    val nFine = periodicNoise(u, v, 24, 24, seed + 19)
-                    val ringVal = 0.5f + 0.5f * sin((radius * 18f + (nWarp - 0.5f) * 0.65f) * twoPi)
-                    val ringSharp = ringVal * ringVal * (3f - 2f * ringVal)
-                    val rayMask = (0.5f + 0.5f * sin(angle * 28f + nWarp * 1.4f)).let { it * it * it } * 0.24f
-
-                    var r = lerp(cDark[0], cLight[0], ringSharp)
-                    var g = lerp(cDark[1], cLight[1], ringSharp)
-                    var b = lerp(cDark[2], cLight[2], ringSharp)
-                    r = lerp(r, cRay[0], rayMask) + (nFine - 0.5f) * 16f
-                    g = lerp(g, cRay[1], rayMask) + (nFine - 0.5f) * 14f
-                    b = lerp(b, cRay[2], rayMask) + (nFine - 0.5f) * 11f
-
-                    albedoPx[idx] = packRgb(
-                        r.toInt().coerceIn(0, 255),
-                        g.toInt().coerceIn(0, 255),
-                        b.toInt().coerceIn(0, 255),
-                    )
-                    val rv = ((0.52f + (1f - ringSharp) * 0.22f + (nFine - 0.5f) * 0.12f) * 255f)
-                        .toInt().coerceIn(40, 240)
-                    roughPx[idx] = packRgb(rv, rv, rv)
-                    height[idx] = 0.5f + (ringSharp - 0.5f) * 0.40f + rayMask * 0.25f + (nFine - 0.5f) * 0.15f
-                }
+                val rv = ((0.52f + (1f - ringSharp) * 0.22f + (nFine - 0.5f) * 0.12f) * 255f)
+                    .toInt().coerceIn(40, 240)
+                roughPx[idx] = packRgb(rv, rv, rv)
+                height[idx] = 0.5f + (ringSharp - 0.5f) * 0.40f + rayMask * 0.25f + (nFine - 0.5f) * 0.15f
             }
         }
 
-        val albedoBmp = Bitmap.createBitmap(TEX_SIZE, TEX_SIZE, Bitmap.Config.ARGB_8888).apply {
-            setPixels(albedoPx, 0, TEX_SIZE, 0, 0, TEX_SIZE, TEX_SIZE)
+        val albedoBmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).apply {
+            setPixels(albedoPx, 0, size, 0, 0, size, size)
         }
-        val roughBmp = Bitmap.createBitmap(TEX_SIZE, TEX_SIZE, Bitmap.Config.ARGB_8888).apply {
-            setPixels(roughPx, 0, TEX_SIZE, 0, 0, TEX_SIZE, TEX_SIZE)
+        val roughBmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).apply {
+            setPixels(roughPx, 0, size, 0, 0, size, size)
         }
-        val normalBmp = heightFieldToNormalBitmap(height, TEX_SIZE, 2.1f)
+        val normalBmp = heightFieldToNormalBitmap(height, size, 0.52f)
         return PbrMapTriple(albedoBmp, normalBmp, roughBmp)
     }
 

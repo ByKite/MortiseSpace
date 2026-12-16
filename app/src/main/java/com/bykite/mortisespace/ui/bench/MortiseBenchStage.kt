@@ -52,6 +52,8 @@ import com.bykite.mortisespace.mortisecore.SpatialDragAxisMapper
 import com.bykite.mortisespace.mortisecore.Vec3f
 import com.bykite.mortisespace.mortisecore.WoodSpecies
 import com.bykite.mortisespace.render.MortiseMeshBridge
+import com.bykite.mortisespace.render.timberSurface
+import com.bykite.mortisespace.state.BenchTrial
 import com.bykite.mortisespace.render.ProceduralMaterialLibrary
 import com.bykite.mortisespace.state.LeftTab
 import com.bykite.mortisespace.state.MortiseStudioStore
@@ -118,6 +120,9 @@ private class PooledPartSlot(
     val capEntity: ModelEntity,
     val creaseEntity: ModelEntity,
     val hitProxyEntity: Entity,
+    var creaseMesh: com.bykite.mortisespace.mortisecore.PartMesh? = null,
+    var handle: com.bykite.mortisespace.mortisecore.PartMesh? = null,
+    var rounded: com.bykite.mortisespace.mortisecore.PartMesh? = null,
     var hasBodyGeometry: Boolean = false,
     var hasCapGeometry: Boolean = false,
     var hasCreaseGeometry: Boolean = false,
@@ -149,11 +154,16 @@ private class BenchSceneRig(
     val slicePlaneEntity: ModelEntity,
     val rulerRig: PooledRulerRig,
     val plinthEntity: Entity,
+    val stop: ModelEntity,
+    val stopInlay: ModelEntity,
+    val gauge: List<ModelEntity>,
+    val source: Entity,
     val topPlaqueEntity: Entity?,
     val lockTagEntity: Entity?,
     val rulerTagEntity: Entity?,
     var appliedMeshRevision: Long = -1L,
     var appliedMeshScale: Float = -1f,
+    var lastPatch: com.bykite.mortisespace.mortisecore.ContactPatch? = null,
     var appliedContactTimestampMs: Long = -1L,
     var hasExactContactPolygon: Boolean = false,
 )
@@ -226,7 +236,7 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
 
             val cur = MortiseStudioStore.state.value
             val cam = MortiseStudioStore.cameraState.value
-            if (cur.jointType.id != lastJointId) {
+            if (cur.jointType.id != lastJointId || cur.trial != null && removedProgress.isNotEmpty()) {
                 removedProgress.clear()
                 lastKnownPullAxes.clear()
                 lastJointId = cur.jointType.id
@@ -305,7 +315,8 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .fillMaxSize()
                 // 1. Unified Spatial Drag: drag wooden part = continuous constrained rail pull; drag background = orbit!
-                .pointerInput(Unit) {
+                .pointerInput(uiState.trial != null, uiState.meshRevision, isScaling) {
+                    var hitStop = false
                     var cumX = 0f
                     var cumY = 0f
                     var cumZ = 0f
@@ -329,6 +340,7 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                             if (st.interactionMode == StageInteractionMode.DIRECT_PULL && hitId != null) {
                                 pullingPart = true
                                 dragPartId = hitId
+                                hitStop = false
                                 MortiseStudioStore.selectPart(hitId)
                                 MortiseTactileFeedback.onPickPart(haptic, sysAudio)
                             } else {
@@ -352,6 +364,21 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                                 cumY += drag.dragAmount.y
                                 cumZ += drag.dragAmount.z
                                 val scale = MortiseMeshBridge.displayScaleFor(st.assembly.boundsMm, cam.userScale)
+                                if (st.trial != null) {
+                                    val axis = if (targetId == "rail_x") PullAxis.POS_X else PullAxis.POS_Z
+                                    val step = SpatialDragAxisMapper.projectContinuousRailDrag(
+                                        drag.dragAmount.x, drag.dragAmount.y, drag.dragAmount.z,
+                                        cam.yawDeg, cam.pitchDeg, scale, axis,
+                                    ) ?: return@detectSpatialDragGesture
+                                    val position = if (targetId == "rail_x") st.trial.pose.x else st.trial.pose.z
+                                    val blocked = MortiseStudioStore.moveTrial(targetId, position + step.axialDisplacementMm)
+                                    if (blocked && !hitStop) MortiseTactileFeedback.onBlockedThud(haptic, sysAudio)
+                                    if (!st.trial.cleared && MortiseStudioStore.state.value.trial?.cleared == true) {
+                                        MortiseTactileFeedback.onExtractOrSnap(haptic, sysAudio)
+                                    }
+                                    hitStop = blocked
+                                    return@detectSpatialDragGesture
+                                }
                                 val rail = SpatialDragAxisMapper.projectContinuousRailDrag(
                                     dragXMeters = cumX,
                                     dragYMeters = cumY,
@@ -478,6 +505,7 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                         },
                         onScaleEnd = {
                             isScaling = false
+                            MortiseStudioStore.setUserScale(MortiseStudioStore.cameraState.value.userScale)
                             lastDragEndMs = SystemClock.uptimeMillis()
                         },
                     )
@@ -493,7 +521,7 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                             MortiseStudioStore.selectPart(directHit)
                             MortiseTactileFeedback.onPickPart(haptic, sysAudio)
                         } else {
-                            pendingTapPos = tap.position
+                            if (st.trial == null) pendingTapPos = tap.position
                         }
                     }
                 },
@@ -503,7 +531,7 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                 // Warm 3-point museum studio lighting calibrated for PBR 2.0 micro-normals
                 val envEntity = Entity().apply {
                     setName("env_light")
-                    components.set(EnvironmentLightingSettingsComponent(1.38f))
+                    components.set(EnvironmentLightingSettingsComponent(1.39f))
                 }
                 content.addEntity(envEntity)
 
@@ -512,11 +540,11 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                     components.set(
                         TransformComponent(
                             Vector3(0.58f, 0.74f, 0.68f),
-                            quatFromYawPitchDeg(34f, -38f),
+                            quatFromYawPitchDeg(18f, -30f),
                             Vector3.ONE,
                         )
                     )
-                    components.set(DirectionalLightComponent(Color4(1.0f, 0.95f, 0.86f, 1.0f), 2.85f, false))
+                    components.set(DirectionalLightComponent(Color4(1.0f, 0.95f, 0.92f, 1.0f), 2.48f, false))
                 }
                 content.addEntity(keyLight)
 
@@ -529,7 +557,7 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                             Vector3.ONE,
                         )
                     )
-                    components.set(DirectionalLightComponent(Color4(0.84f, 0.91f, 1.0f, 1.0f), 1.40f, false))
+                    components.set(DirectionalLightComponent(Color4(0.84f, 0.91f, 1.0f, 1.0f), 1.16f, false))
                 }
                 content.addEntity(fillLight)
 
@@ -537,12 +565,12 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                     setName("rim_light")
                     components.set(
                         TransformComponent(
-                            Vector3(-0.34f, 0.48f, -0.52f),
+                            Vector3(0.15f, 0.28f, 0.57f),
                             Quat.identity(),
                             Vector3.ONE,
                         )
                     )
-                    components.set(PointLightComponent(Color4(1.0f, 0.87f, 0.64f, 1.0f), 2.55f, 2.9f))
+                    components.set(PointLightComponent(Color4(1.0f, 0.93f, 0.79f, 1.0f), 1.75f, 2.9f))
                 }
                 content.addEntity(rimLight)
 
@@ -585,7 +613,11 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                     components.set(TransformComponent(Vector3(0f, STAGE_CENTER_Y, 0f), Quat.identity(), Vector3.ONE))
                 }
                 content.addEntity(stageRoot)
-                MortiseWoodAudioEngine.bindSpatialAnchorEntity(stageRoot)
+                val source = Entity().apply {
+                    components.set(TransformComponent(Vector3.ZERO, Quat.identity(), Vector3.ONE))
+                }
+                stageRoot.addChild(source)
+                MortiseWoodAudioEngine.bindSpatialAnchorEntity(source)
 
                 val placeholder = createPlaceholderMeshModel()
                 val slots = List(MAX_PART_SLOTS) { idx ->
@@ -850,7 +882,16 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                     content.addEntity(this)
                 }
 
+                val stop = ModelEntity(unitBoxMesh, ProceduralMaterialLibrary.plinthWoodMaterial)
+                val stopInlay = ModelEntity(unitBoxMesh, ProceduralMaterialLibrary.plinthBrassRingMaterial)
+                val gauge = List(8) { i -> ModelEntity(unitBoxMesh, if (i == 0)
+                    ProceduralMaterialLibrary.plinthWoodMaterial else ProceduralMaterialLibrary.plinthBrassRingMaterial) }
+                for (item in listOf(stop, stopInlay) + gauge) {
+                    item.components.set(TransformComponent(Vector3.ZERO, Quat.identity(), Vector3.ONE))
+                    stageRoot.addChild(item)
+                }
                 val rig = BenchSceneRig(
+                    stop = stop, stopInlay = stopInlay, gauge = gauge, source = source,
                     stageRoot = stageRoot,
                     partSlots = slots,
                     interferenceEntity = interferenceEntity,
@@ -877,7 +918,7 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                     nowMs = System.currentTimeMillis(),
                 )
                 sceneRig = rig
-                Log.e(TAG, "SpatialView v2.0 initialized: PBR 2.0 + end-grain caps + crease tubes + 3D LookAt callouts")
+                Log.e(TAG, "SpatialView v3.0 initialized: PBR 2.0 + end-grain caps + crease tubes + 3D LookAt callouts")
             },
             update = { content, _ ->
                 val rig = sceneRig ?: return@SpatialView
@@ -971,6 +1012,12 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                val trial = uiState.trial
+                if (trial != null) {
+                    TrialDock(uiState, trial)
+                    return@Column
+                }
+
                 if (showMoreTools) {
                     Row(
                         modifier = Modifier
@@ -1048,6 +1095,7 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                         )
                     }
 
+                    DockChipButton("案角实验", "trial_enter", false, jade = true) { MortiseStudioStore.startTrial() }
                     val isDirectPull = uiState.interactionMode == StageInteractionMode.DIRECT_PULL
                     DockChipButton(
                         label = if (isDirectPull) "直手抽榫" else "纯旋转",
@@ -1132,6 +1180,21 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun TrialDock(state: MortiseStudioUiState, t: BenchTrial) {
+    val store = MortiseStudioStore
+    val p = t.pose
+    Row(Modifier.clip(RoundedCornerShape(28.dp)).background(MortisePalette.DockSurface)
+        .padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        DockChipButton("试拉横枨", "trial_pull_x", t.solved, jade = t.cleared) { store.moveTrial("rail_x", maxOf(p.x, 32f)) }
+        DockChipButton("纵枨 −", "trial_less", false) { store.moveTrial("rail_z", p.z - 1f) }
+        DockChipButton("纵枨 +", "trial_more", false) { store.moveTrial("rail_z", p.z + 1f) }
+        DockChipButton("透视", "trial_inspect", state.xrayMode) { store.toggleXray() }
+        DockChipButton("复位", "trial_reset", false) { store.startTrial(state.params.beamWidthMm, p.limit) }
+        DockChipButton("七款木构", "trial_exit", false) { store.leaveTrial() }
+    }
+}
+
+@Composable
 private fun TopCuratorPlaque(state: MortiseStudioUiState) {
     val accentBorder = when {
         state.tourActive -> MortisePalette.CinnabarSeal
@@ -1140,9 +1203,21 @@ private fun TopCuratorPlaque(state: MortiseStudioUiState) {
         else -> MortisePalette.BrassAccent.copy(alpha = 0.55f)
     }
     val headline = when {
+        state.trial != null -> {
+            val p = state.trial.pose
+            val action = when {
+                state.trial.returning -> "回推受阻"
+                state.trial.solved -> "试拉成功"
+                state.trial.cleared -> "挡面已让开"
+                state.trial.stopped -> "榫肩相抵"
+                state.trial.atStop -> "已抵止挡"
+                else -> "靠墙的案角"
+            }
+            "$action   ·   纵枨 ${String.format(Locale.US, "%.1f", p.z)} / ${p.limit.toInt()} mm"
+        }
         state.tourActive && state.tourCaptionZh != null -> state.tourCaptionZh
         state.sliceEnabled && state.sliceResult != null ->
-            "实时 ${state.sliceAxis.labelZh} · 实测木心截面积 ${String.format(Locale.US, "%.0f", state.sliceResult.totalSectionAreaMm2)} mm²"
+            "实时 ${state.sliceAxis.labelZh} · 总截面积 ${String.format(Locale.US, "%.0f", state.sliceResult.totalSectionAreaMm2)} mm²"
         state.blindExamMode ->
             "素木盲考 · ${state.jointType.displayNameZh} · 无黄铜色提示独立拆装"
         else ->
@@ -1179,12 +1254,13 @@ private fun SpatialLockDiagnosisCallout(state: MortiseStudioUiState) {
     val borderCol = if (isTrap) MortisePalette.AmberWarn else MortisePalette.CinnabarSeal
     val badgeText = if (isTrap) "一步之后死锁预警" else "见榫 · 内部暗锁卡点"
     val bodyText = when {
+        state.blindExamMode -> "此次移动受阻，试试其他方向或顺序。"
         isTrap && fb.futureBlockedSummaryZh.isNotBlank() -> fb.futureBlockedSummaryZh
         !state.blindExamMode && !fb.lockDiagnosis?.summaryZh.isNullOrBlank() -> fb.lockDiagnosis!!.summaryZh
         else -> "沿 ${fb.axis.code} 被【${fb.blockedByNameZh.substringAfter("·")}】挡住 · 微动 ${String.format(Locale.US, "%.2f", fb.freeTravelMm)} mm"
     }
     val areaNote = fb.contactPatch?.takeIf { it.areaMm2 > 0.5f }?.let {
-        "接触面 ${String.format(Locale.US, "%.0f", it.areaMm2)} mm²"
+        "首处阻挡面 ${String.format(Locale.US, "%.0f", it.areaMm2)} mm²"
     }
 
     Column(
@@ -1301,6 +1377,7 @@ private fun syncRigToState(
 ) {
     val assembly = state.assembly
     val scale = MortiseMeshBridge.displayScaleFor(assembly.boundsMm, cam.userScale)
+    val trial = state.trial
     val scaleChanged = abs(rig.appliedMeshScale - scale) > 1e-5f
 
     // 1. Upload geometry buffers in-place ONLY when meshRevision or userScale changes (fixes B1: commit revision ONLY if all succeed!)
@@ -1314,10 +1391,17 @@ private fun syncRigToState(
                 val part = assembly.parts[i]
                 val sliced = sliceMap?.get(part.id)
                 val bodyMesh = if (state.sliceEnabled && sliced != null) sliced.bodyMesh else part.mesh
-                val capMesh = if (state.sliceEnabled && sliced != null) sliced.capMesh else null
+                val sliceCap = if (state.sliceEnabled && sliced != null) sliced.capMesh else null
 
                 if (bodyMesh != null && bodyMesh.triangleCount > 0) {
-                    val (meshModel, bounds) = MortiseMeshBridge.toMeshModelAndBounds(bodyMesh, scale)
+                    if (rig.appliedMeshRevision != state.meshRevision) {
+                        slot.handle = null
+                        slot.rounded = null
+                    }
+                    val surface = slot.rounded ?: (if (trial != null) {
+                        timberSurface(part, bodyMesh, true) { slot.handle = it }
+                    } else timberSurface(part, bodyMesh, false)).also { slot.rounded = it }
+                    val (meshModel, bounds) = MortiseMeshBridge.toMeshModelAndBounds(surface, scale)
                     val ok = runCatching {
                         slot.meshResource.replaceWithMeshModel(meshModel, bounds)
                     }.getOrElse { ex ->
@@ -1328,8 +1412,11 @@ private fun syncRigToState(
                     if (!ok) allUploadsOk = false
 
                     // Build clean dihedral crease tubes from the active bodyMesh (zero noisy voxel lines!)
-                    val creases = CreaseEdgeExtractor.extractFeatureEdges(bodyMesh, dihedralThresholdDeg = 25f)
-                    val creaseMesh = CreaseEdgeExtractor.buildEdgeTubeMesh(creases, radiusMm = 0.42f)
+                    if (rig.appliedMeshRevision != state.meshRevision) {
+                        val edges = CreaseEdgeExtractor.extractFeatureEdges(bodyMesh, dihedralThresholdDeg = 25f)
+                        slot.creaseMesh = CreaseEdgeExtractor.buildEdgeTubeMesh(edges, radiusMm = if (trial == null) .42f else .19f)
+                    }
+                    val creaseMesh = slot.creaseMesh
                     if (creaseMesh != null && creaseMesh.triangleCount > 0) {
                         val (cModel, cBounds) = MortiseMeshBridge.toMeshModelAndBounds(creaseMesh, scale)
                         val cOk = runCatching { slot.creaseMeshResource.replaceWithMeshModel(cModel, cBounds) }.getOrDefault(false)
@@ -1342,6 +1429,7 @@ private fun syncRigToState(
                     slot.hasCreaseGeometry = false
                 }
 
+                val capMesh = if (trial != null) slot.handle else sliceCap?.let { timberSurface(part, it, false) }
                 if (capMesh != null && capMesh.triangleCount > 0) {
                     val (capModel, capBounds) = MortiseMeshBridge.toMeshModelAndBounds(capMesh, scale)
                     val capOk = runCatching {
@@ -1369,10 +1457,57 @@ private fun syncRigToState(
 
     // 2. Apply stage orbital rotation
     val stageQuat = quatFromYawPitchDeg(cam.yawDeg, cam.pitchDeg)
-    rig.stageRoot.components[TransformComponent::class.java]?.setQuaternion(stageQuat)
+    rig.stageRoot.components[TransformComponent::class.java]?.apply {
+        setQuaternion(stageQuat)
+        // Allow for the full 45 mm stroke in the fixed volume without moving the workpiece mid-drag.
+        setPosition(if (trial != null) Vector3(-.028f, -.032f, -.015f) else Vector3(0f, STAGE_CENTER_Y, 0f))
+    }
+
+    rig.plinthEntity.enabled = trial == null
+    rig.stop.enabled = trial != null
+    rig.stopInlay.enabled = trial != null
+    if (trial == null) rig.gauge.forEach { it.enabled = false }
+    var soundPoint = Vec3f.ZERO
+    if (trial != null) {
+        val rail = requireNotNull(assembly.partById("rail_z")).mesh.boundsMm
+        val z = rail.maxZ + trial.pose.limit
+        val w = state.params.beamWidthMm
+        // Low brass-tipped stop, with the contact plane at the exact travel limit.
+        rig.stop.components[TransformComponent::class.java]?.apply {
+            setPosition(Vector3(rail.center.x * scale, rail.minY * scale, (z + 2.5f) * scale))
+            setScaleVector(Vector3(w * 1.38f * scale, w * .56f * scale, 5f * scale))
+        }
+        rig.stopInlay.components[TransformComponent::class.java]?.apply {
+            setPosition(Vector3(rail.center.x * scale, (rail.minY + w * .30f) * scale, (z + 2.5f) * scale))
+            setScaleVector(Vector3(w * 1.38f * scale, w * .04f * scale, 5f * scale))
+        }
+        // Adjacent to the exposed edge, so the stop never covers the reference marks.
+        rig.gauge.forEachIndexed { i, piece ->
+            val tick = (i - 1) * 3f
+            piece.enabled = tick <= trial.pose.limit
+            if (tick <= trial.pose.limit) piece.components[TransformComponent::class.java]?.apply {
+                val base = i == 0
+                val x = rail.maxX + w * .094f
+                val y = rail.minY + w * (if (base) .146f else .214f)
+                val mark = if (base) trial.pose.limit * .5f - 1f else tick
+                setPosition(Vector3(x * scale, y * scale, (rail.maxZ + mark) * scale))
+                setScaleVector(if (base) Vector3(w * .15f * scale, w * .13f * scale, (trial.pose.limit + 2f) * scale)
+                    else Vector3(w * (if (tick % 6f == 0f) .15f else .08f) * scale, .26f * scale, .48f * scale))
+            }
+        }
+        val selected = assembly.partById(state.selectedPartId.orEmpty())
+        soundPoint = trial.jam?.contactCenterMm
+            ?: selected?.mesh?.boundsMm?.center?.plus(when (selected.id) {
+                "rail_x" -> Vec3f(trial.pose.x, 0f, 0f)
+                "rail_z" -> Vec3f(0f, 0f, trial.pose.z)
+                else -> Vec3f.ZERO
+            }) ?: rail.center
+    }
+    rig.source.components[TransformComponent::class.java]?.setPosition(
+        Vector3(soundPoint.x * scale, soundPoint.y * scale, soundPoint.z * scale))
 
     // 3. Determine Dark-Lock Diagnosis & Future-Deadlock emphasis states
-    val blocked = state.blockedFeedback
+    val blocked = state.blockedFeedback?.takeUnless { state.blindExamMode }
     val blockedAgeMs = blocked?.let { (nowMs - it.timestampMs).coerceAtLeast(0L) } ?: Long.MAX_VALUE
     val darkLockActive = blocked != null && !blocked.isOrderTrap && state.darkLockXrayEnabled
     val futureDeadlockSet = if (blocked != null && blocked.isOrderTrap) {
@@ -1404,15 +1539,20 @@ private fun syncRigToState(
         val selectiveGhost = darkLockActive && !isBlockedTarget && !isDirectBlocker && part.id !in state.removedParts
 
         // Exploded displacement
-        val expDistM = part.explodeDistanceMm * scale * animExplode
+        val expDistM = if (trial != null) 0f else part.explodeDistanceMm * scale * animExplode
         var px = part.explodeDirection.x * expDistM
         var py = part.explodeDirection.y * expDistM
         var pz = part.explodeDirection.z * expDistM
 
+        if (trial != null) {
+            if (part.id == "rail_x") px += trial.pose.x * scale
+            if (part.id == "rail_z") pz += trial.pose.z * scale
+        }
+
         // Challenge extracted / re-inserting part slide-out
         val pullAxis = state.removedParts[part.id] ?: lastKnownPullAxes[part.id]
         val slideT = removedProgress[part.id] ?: if (part.id in state.removedParts) 1f else 0f
-        if (pullAxis != null && slideT > 0.001f) {
+        if (trial == null && pullAxis != null && slideT > 0.001f) {
             val ease = 1f - (1f - slideT) * (1f - slideT)
             val slideDistM = (part.explodeDistanceMm * 1.45f) * scale * ease
             px += pullAxis.dx * slideDistM
@@ -1441,11 +1581,11 @@ private fun syncRigToState(
         }
 
         val posVec = Vector3(px, py, pz)
-        val dispSpecies = ProceduralMaterialLibrary.effectiveSpecies(
-            species = part.species,
-            blindExamMode = state.blindExamMode,
-            isKeyPart = part.isKeyPart,
-        )
+        val dispSpecies = when {
+            state.blindExamMode -> WoodSpecies.MAPLE
+            trial != null && part.id == "rail_z" -> WoodSpecies.MAPLE
+            else -> part.species
+        }
 
         slot.solidEntity.enabled = slot.hasBodyGeometry
         if (slot.hasBodyGeometry) {
@@ -1463,13 +1603,14 @@ private fun syncRigToState(
         }
 
         // Live Cross-Section Concentric End-Grain Cap
-        val capVisible = state.sliceEnabled && slot.hasCapGeometry
+        val capVisible = (trial != null || state.sliceEnabled) && slot.hasCapGeometry
         slot.capEntity.enabled = capVisible
         if (capVisible) {
             slot.capEntity.components[TransformComponent::class.java]?.setPosition(posVec)
             slot.capEntity.components[ModelComponent::class.java]?.materials?.set(
                 0,
-                ProceduralMaterialLibrary.sectionCapMaterialFor(dispSpecies),
+                if (trial != null) ProceduralMaterialLibrary.materialFor(dispSpecies, false, isSelected, false)
+                else ProceduralMaterialLibrary.sectionCapMaterialFor(dispSpecies),
             )
         }
 
@@ -1489,9 +1630,17 @@ private fun syncRigToState(
         }
 
         // Update pooled part hit-proxy transform
-        val pb = part.mesh.boundsMm
+        val bounds = part.mesh.boundsMm
+        // Only the protruding handles are draggable, so a ray cannot grab the hidden shoulder.
+        val pb = when {
+            trial == null -> bounds
+            part.id == "rail_x" -> bounds.copy(minX = bounds.maxX - state.params.beamWidthMm * 1.55f)
+            part.id == "rail_z" -> bounds.copy(minZ = bounds.maxZ - state.params.beamWidthMm * 1.55f)
+            else -> bounds
+        }
         val hitActive = when {
             !slot.hasBodyGeometry -> false
+            trial != null -> part.id != "leg_y"
             state.interactionMode != StageInteractionMode.DIRECT_PULL && state.leftTab != LeftTab.CHALLENGE -> true
             state.challengeSession.phase == ChallengePhase.REASSEMBLY -> part.id in state.removedParts
             else -> part.id !in state.removedParts
@@ -1517,6 +1666,14 @@ private fun syncRigToState(
 
     // 5. Exact Clipped Vermilion Contact Polygon + Contact Normal Arrow + Contact Ring
     val contactPatch = blocked?.takeIf { !it.isOrderTrap }?.contactPatch
+        ?: (trial?.jam ?: trial?.hit)?.contactPatch?.takeIf { state.xrayMode }
+    if (trial != null && contactPatch != null && (scaleChanged || rig.lastPatch != contactPatch)) {
+        val data = MortiseMeshBridge.createContactPolygonMeshModel(contactPatch, scale)
+        rig.hasExactContactPolygon = data != null && rig.contactPolyMeshResource.replaceWithMeshModel(data.first, data.second)
+        rig.lastPatch = contactPatch
+    } else if (trial == null || contactPatch == null) {
+        rig.lastPatch = null
+    }
     if (blocked != null && !blocked.isOrderTrap && rig.appliedContactTimestampMs != blocked.timestampMs) {
         rig.appliedContactTimestampMs = blocked.timestampMs
         val polyData = contactPatch?.let { MortiseMeshBridge.createContactPolygonMeshModel(it, scale) }
@@ -1573,7 +1730,7 @@ private fun syncRigToState(
         }
         rig.interferenceEntity.enabled = false
     } else {
-        rig.contactPolyEntity.enabled = false
+        rig.contactPolyEntity.enabled = trial != null && contactPatch != null && rig.hasExactContactPolygon
         rig.contactArrowRoot.enabled = false
         rig.contactRingEntity.enabled = false
         rig.contactPatchEntity.enabled = false

@@ -57,6 +57,7 @@ import java.util.Locale
 @Composable
 fun CatalogChallengeWindow(modifier: Modifier = Modifier) {
     val state by MortiseStudioStore.state.collectAsState()
+    if (state.trial != null) return TrialPanel(modifier, state, lesson = true)
     val scroll = rememberScrollState()
     val masteredCount = state.masteredStarsByJoint.count { it.value > 0 }
 
@@ -184,7 +185,8 @@ fun CatalogChallengeWindow(modifier: Modifier = Modifier) {
                 .padding(horizontal = 11.dp, vertical = 8.dp),
         ) {
             Text(
-                text = state.statusBannerZh,
+                text = if (state.blindExamMode && !state.challengeSolved)
+                    "盲考 · 选一件木料，试着抽出或装回。" else state.statusBannerZh,
                 color = when {
                     isOrderTrap -> MortisePalette.AmberWarn
                     isAlert -> MortisePalette.CinnabarSeal
@@ -642,9 +644,9 @@ private fun ChallengeTabBody(state: MortiseStudioUiState) {
                     val canInteract = if (isReasm) isOutside else !isOutside
                     val isSelected = part.id == state.selectedPartId && canInteract
                     val isHinted = state.activeHint?.partId == part.id && canInteract
-                    val isFutureLocked = state.blockedFeedback?.futureBlockedPartIds?.contains(part.id) == true
+                    val isFutureLocked = !state.blindExamMode && state.blockedFeedback?.futureBlockedPartIds?.contains(part.id) == true
                     val isDoneBadge = if (isReasm) !isOutside else isOutside
-                    val swatchSpecies = if (state.blindExamMode && part.species == WoodSpecies.BRUSHED_BRASS) {
+                    val swatchSpecies = if (state.blindExamMode) {
                         WoodSpecies.MAPLE
                     } else {
                         part.species
@@ -694,7 +696,8 @@ private fun ChallengeTabBody(state: MortiseStudioUiState) {
                                 )
                                 Spacer(Modifier.width(5.dp))
                                 Text(
-                                    text = part.displayNameZh.substringAfter("·", part.displayNameZh),
+                                    text = if (state.blindExamMode) "构件 ${state.assembly.parts.indexOf(part) + 1}"
+                                    else part.displayNameZh.substringAfter("·", part.displayNameZh),
                                     color = MortisePalette.WalnutInk,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
@@ -725,7 +728,7 @@ private fun ChallengeTabBody(state: MortiseStudioUiState) {
                             text = when {
                                 !isReasm && isOutside -> "沿 ${state.removedParts[part.id]?.code} 抽出"
                                 isReasm && isOutside -> "原沿 ${state.removedParts[part.id]?.code} 抽出"
-                                state.blindExamMode && part.species == WoodSpecies.BRUSHED_BRASS -> "素木盲考隐藏"
+                                state.blindExamMode -> "素木"
                                 else -> part.species.displayNameZh
                             },
                             color = if (isDoneBadge) MortisePalette.JadeOk else MortisePalette.WalnutMuted,
@@ -822,7 +825,7 @@ private fun BlockedDiagnosisCard(
         }
         if (fb.isOrderTrap) {
             Text(
-                text = fb.futureBlockedSummaryZh,
+                text = if (state.blindExamMode) "此次装入会锁住其余构件。" else fb.futureBlockedSummaryZh,
                 color = MortisePalette.WalnutInk,
                 fontSize = 12.5.sp,
                 lineHeight = 17.sp,
@@ -830,7 +833,7 @@ private fun BlockedDiagnosisCard(
             )
         } else {
             val diag = fb.lockDiagnosis
-            val text = if (!state.blindExamMode && diag != null && diag.summaryZh.isNotBlank()) {
+            val text = if (state.blindExamMode) "沿 ${fb.axis.code} 遇阻。" else if (diag != null && diag.summaryZh.isNotBlank()) {
                 diag.summaryZh
             } else {
                 "沿 ${fb.axis.code} 被【${fb.blockedByNameZh}】抵紧，轴向微动 ${String.format(Locale.US, "%.2f", fb.freeTravelMm)} mm（中窗已自动半透明展示内部暗榫）"

@@ -19,9 +19,9 @@ const val WINDOW_BENCH_ID = "mortise_bench"
 const val WINDOW_CATALOG_ID = "catalog_challenge"
 const val WINDOW_WORKSHOP_ID = "param_workshop"
 
-private val BENCH_W = 900.dp
+private val BENCH_W = 1040.dp
 private val BENCH_H = 880.dp
-private val BENCH_D = 900.dp
+private val BENCH_D = 1100.dp
 private val SIDE_PANEL_W = 420.dp
 private val SIDE_PANEL_H = 820.dp
 
