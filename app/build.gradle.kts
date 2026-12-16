@@ -9,17 +9,20 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.bykite.mortisespace.preview"
+        applicationId = "com.bykite.mortisespace"
         minSdk = 35
         targetSdk = 35
         versionCode = 4
-        versionName = "3.0.0-local"
+        versionName = "3.0.0"
 
         vectorDrawables { useSupportLibrary = true }
         ndk { abiFilters.add("arm64-v8a") }
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".preview"
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(

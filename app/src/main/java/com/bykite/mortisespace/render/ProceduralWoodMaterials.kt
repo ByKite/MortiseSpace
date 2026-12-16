@@ -1,6 +1,8 @@
 package com.bykite.mortisespace.render
 
-import android.content.res.AssetManager
+import android.app.ActivityManager
+import android.content.Context
+import android.os.SystemClock
 import android.graphics.BitmapFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -23,6 +25,7 @@ import com.pico.spatial.core.ecs.resource.MaterialTextureParameter
 import com.pico.spatial.core.ecs.resource.MaterialTextureSampler
 import com.pico.spatial.core.ecs.resource.MeshModel
 import com.pico.spatial.core.ecs.resource.PhysicallyBasedMaterial
+import com.pico.spatial.core.ecs.resource.ResourceLoadingException
 import com.pico.spatial.core.ecs.resource.SamplerMagFilter
 import com.pico.spatial.core.ecs.resource.SamplerMinFilter
 import com.pico.spatial.core.ecs.resource.SamplerWrapMode
@@ -41,6 +44,31 @@ import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
 import kotlin.math.sqrt
+
+// During device boot the compositor and app share a small memory pool. Yield while headroom is low.
+internal fun waitForRoom(smallBoot: Boolean, freeBytes: Long, waitedMs: Long): Boolean =
+    smallBoot && freeBytes in 1L until (900L shl 20) && waitedMs < 12_000L
+
+// A cold restart can briefly leave less than one full mip chain in the shared texture pool.
+internal class WoodTextureBudget(lowMemory: Boolean = false, bootingSmallDevice: Boolean = false) {
+    private var sample = when {
+        lowMemory -> 4
+        bootingSmallDevice -> 2
+        else -> 1
+    }
+
+    suspend fun <T> upload(layer: suspend (Int) -> T): T {
+        while (true) {
+            try {
+                return layer(sample)
+            } catch (e: ResourceLoadingException) {
+                if (e.errorCode != ResourceLoadingException.ResourceErrorCode.NO_MEMORY || sample >= 8) throw e
+                sample = if (sample == 1) 4 else 8
+                delay(650L)
+            }
+        }
+    }
+}
 
 /**
  * Offline PBR woodcraft material library (albedo + micro-relief tangent normal +
@@ -98,9 +126,25 @@ object ProceduralMaterialLibrary {
     lateinit var guideArrowMaterial: PhysicallyBasedMaterial
         private set
 
+    // The room probe can dominate the small task lights. Apply local exposure to the original tint,
+    // never to the previous frame. Leave the contact overlay and diagnostic glass legible.
+    private val finishes = mutableListOf<Pair<PhysicallyBasedMaterial, Color4>>()
+
+    private fun PhysicallyBasedMaterial.finish(tint: Color4) {
+        setBaseColor(tint)
+        finishes.add(this to tint)
+    }
+
+    fun exposeTimber(day: Float) {
+        val gain = com.bykite.mortisespace.mortisecore.timberExposure(day)
+        for ((material, original) in finishes) {
+            material.setBaseColor(Color4(original.red*gain.x, original.green*gain.y, original.blue*gain.z, original.alpha))
+        }
+    }
+
     private val uploadLock = Mutex()
 
-    suspend fun ensureInitialized(assets: AssetManager) = uploadLock.withLock {
+    suspend fun ensureInitialized(context: Context) = uploadLock.withLock {
         if (initialized) return@withLock
         val startMs = System.currentTimeMillis()
 
@@ -118,6 +162,19 @@ object ProceduralMaterialLibrary {
         }
 
         var peakBitmapBytes = 0
+        val assets = context.assets
+        val memory = ActivityManager.MemoryInfo()
+        val manager = context.getSystemService(ActivityManager::class.java)
+        manager?.getMemoryInfo(memory)
+        val smallBoot = memory.totalMem in 1L..(4L shl 30) && SystemClock.elapsedRealtime() < 120_000L
+        val start = SystemClock.elapsedRealtime()
+        while (manager != null && waitForRoom(smallBoot, memory.availMem, SystemClock.elapsedRealtime()-start)) {
+            delay(500)
+            manager.getMemoryInfo(memory)
+        }
+        val budget = WoodTextureBudget(memory.lowMemory, smallBoot)
+        finishes.clear()
+        Log.i(TAG, "Wood startup lowMemory=${memory.lowMemory} smallBoot=$smallBoot waitMs=${SystemClock.elapsedRealtime()-start}")
 
         val aoLutTex = createGlobalTexture("tex_cavity_ao_lut", generateAoLutBitmap(), srgb = false, mipmaps = false)
         textures["ao_lut"] = aoLutTex
@@ -127,13 +184,19 @@ object ProceduralMaterialLibrary {
             // Upload and recycle one wood layer before decoding the next. No textures at process start.
             val brass = if (species == WoodSpecies.BRUSHED_BRASS) generateBrassMaps() else null
             suspend fun layer(file: String, key: String, generated: Bitmap? = null): TextureResource {
-                val bitmap = generated ?: withContext(Dispatchers.IO) {
-                    assets.open("wood/${species.id}_$file.png").use {
-                        checkNotNull(BitmapFactory.decodeStream(it)) { "Cannot decode ${species.id}_$file" }
+                val name = "tex_${species.id}_$key"
+                if (generated != null) return createGlobalTexture(name, generated, key == "albedo", true)
+                return budget.upload { sample ->
+                    val bitmap = withContext(Dispatchers.IO) {
+                        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                        assets.open("wood/${species.id}_$file.png").use {
+                            checkNotNull(BitmapFactory.decodeStream(it, null, options)) { "Cannot decode ${species.id}_$file" }
+                        }
                     }
+                    if (sample > 1) Log.w(TAG, "$name downsample=$sample (memory budget)")
+                    peakBitmapBytes = maxOf(peakBitmapBytes, bitmap.allocationByteCount)
+                    createGlobalTexture(name, bitmap, srgb = key == "albedo", mipmaps = true)
                 }
-                peakBitmapBytes = maxOf(peakBitmapBytes, bitmap.allocationByteCount)
-                return createGlobalTexture("tex_${species.id}_$key", bitmap, srgb = key == "albedo", mipmaps = true)
             }
             val albedoTex = layer("Diffuse", "albedo", brass?.albedo)
             val normalTex = layer("nor_gl", "normal", brass?.normal)
@@ -148,9 +211,9 @@ object ProceduralMaterialLibrary {
 
             delay(1)
             val (roughScalar, metalScalar, normalScale, tint) = when (species) {
-                WoodSpecies.BLACK_WALNUT -> Quadruple(0.76f, 0f, 0.62f, Color4(1.0f, 0.68f, 0.46f, 1f))
-                WoodSpecies.ROSEWOOD -> Quadruple(0.80f, 0f, 0.64f, Color4(1.0f, 0.84f, 0.73f, 1f))
-                WoodSpecies.MAPLE -> Quadruple(0.82f, 0f, 0.47f, Color4(0.84f, 0.72f, 0.56f, 1f))
+                WoodSpecies.BLACK_WALNUT -> Quadruple(0.94f, 0f, 0.62f, Color4(1.0f, 0.68f, 0.46f, 1f))
+                WoodSpecies.ROSEWOOD -> Quadruple(0.96f, 0f, 0.64f, Color4(1.0f, 0.84f, 0.73f, 1f))
+                WoodSpecies.MAPLE -> Quadruple(0.97f, 0f, 0.47f, Color4(0.84f, 0.72f, 0.56f, 1f))
                 WoodSpecies.BRUSHED_BRASS -> Quadruple(0.26f, 0.72f, 0.62f, Color4(1.0f, 0.96f, 0.84f, 1.0f))
             }
 
@@ -174,7 +237,7 @@ object ProceduralMaterialLibrary {
             // 1. Default museum finish
             solidMaterials[species] = PhysicallyBasedMaterial.create(BlendingMode.OPAQUE).apply {
                 configureBasePbr(this)
-                setBaseColor(tint)
+                finish(tint)
                 setRoughness(roughScalar)
                 setMetallic(metalScalar)
                 toGlobal()
@@ -183,8 +246,8 @@ object ProceduralMaterialLibrary {
             // 2. Selected part: subtle warm oiled champagne sheen (preserves full wood grain)
             selectedMaterials[species] = PhysicallyBasedMaterial.create(BlendingMode.OPAQUE).apply {
                 configureBasePbr(this)
-                setBaseColor(tint)
-                setRoughness((roughScalar - 0.10f).coerceAtLeast(0.15f))
+                finish(tint)
+                setRoughness((roughScalar - 0.025f).coerceAtLeast(0.15f))
                 setMetallic(metalScalar)
                 setEmissiveColor(Color4(.18f, .122f, .068f, 1.0f))
                 toGlobal()
@@ -193,8 +256,8 @@ object ProceduralMaterialLibrary {
             // 3. Wood-preserving blocked timber highlight (NO flat salmon slab; keeps grain & pores sharp!)
             blockedTimberMaterials[species] = PhysicallyBasedMaterial.create(BlendingMode.OPAQUE).apply {
                 configureBasePbr(this)
-                setBaseColor(Color4(1.0f, 0.74f, 0.66f, 1.0f))
-                setRoughness((roughScalar - 0.06f).coerceAtLeast(0.18f))
+                finish(Color4(1.0f, 0.74f, 0.66f, 1.0f))
+                setRoughness((roughScalar - 0.025f).coerceAtLeast(0.18f))
                 setMetallic(metalScalar)
                 setEmissiveColor(Color4(0.28f, 0.055f, 0.028f, 1.0f))
                 toGlobal()
@@ -203,8 +266,8 @@ object ProceduralMaterialLibrary {
             // 4. Blocking part emphasis during Dark-Lock Diagnosis ("是谁卡住了我")
             blockerGlowMaterials[species] = PhysicallyBasedMaterial.create(BlendingMode.OPAQUE).apply {
                 configureBasePbr(this)
-                setBaseColor(Color4(1.0f, 0.88f, 0.72f, 1.0f))
-                setRoughness((roughScalar - 0.08f).coerceAtLeast(0.16f))
+                finish(Color4(1.0f, 0.88f, 0.72f, 1.0f))
+                setRoughness((roughScalar - 0.025f).coerceAtLeast(0.16f))
                 setMetallic(metalScalar)
                 setEmissiveColor(Color4(0.24f, 0.12f, 0.03f, 1.0f))
                 toGlobal()
@@ -231,7 +294,7 @@ object ProceduralMaterialLibrary {
 
             // 6. Live cross-section concentric end-grain cap material
             sectionCapMaterials[species] = PhysicallyBasedMaterial.create(BlendingMode.OPAQUE).apply {
-                setBaseColor(tint)
+                finish(tint)
                 setBaseColorTextureParameter(albedoParam)
                 setNormalTextureParameter(normalParam)
                 setNormalScale(0.26f)

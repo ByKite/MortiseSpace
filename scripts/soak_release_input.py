@@ -1,4 +1,4 @@
-"""Exercise a non-debug preview with real PICO emulator eye-hand pointer events."""
+"""Exercise the installed MortiseSpace Release with real PICO emulator eye-hand pointer events."""
 import argparse
 import csv
 import hashlib
@@ -9,7 +9,7 @@ import subprocess
 import runpy
 import time
 
-PKG = 'com.bykite.mortisespace.preview'
+PKG = 'com.bykite.mortisespace'
 DEVICE = 'emulator-5680'
 
 
@@ -31,6 +31,7 @@ def main():
     for key in ('apk', 'out', 'client', 'lock'):
         parser.add_argument('--' + key, required=True, type=Path)
     parser.add_argument('--seconds', type=int, default=1810)
+    parser.add_argument('--instant',action='store_true',help='Send drag without an explicit gaze pre-roll')
     a = parser.parse_args()
     if a.seconds <= 0:
         parser.error('--seconds must be positive')
@@ -78,9 +79,10 @@ def main():
             for rail, x, y, end_x, end_y in paths:
                 path = [dict(x=x,y=y,atMs=0),dict(x=end_x,y=end_y,atMs=850)]
                 # The simulator rejects simultaneous actions. Hand off without a CLI restart between them.
-                pointer.set_gaze(x,y,lease_ms=1500)
-                time.sleep(.55)
-                pointer.release_gaze()
+                if not a.instant:
+                    pointer.set_gaze(x,y,lease_ms=1500)
+                    time.sleep(.55)
+                    pointer.release_gaze()
                 try:
                     pointer.drag('eye_hand','right',path,hold_before_ms=270,hold_after_ms=180,wait=True)
                 except sdk['ClientError'] as error:
@@ -122,7 +124,7 @@ def main():
     errors = adb('logcat','-b','events','-d','-v','brief','am_anr:I','am_crash:I','*:S')
     bad = [line for line in errors.splitlines() if PKG in line and pid in line]
     stable = adb('shell','pidof',PKG)==pid and not bad
-    result = dict(seconds=elapsed,sha256=digest,pid=pid,stable=stable,errors=bad,inputs=num,
+    result = dict(seconds=elapsed,instant=a.instant,sha256=digest,pid=pid,stable=stable,errors=bad,inputs=num,
                   hostFailures=host_failures,matched=matches,missed=missed,unmatched=wrong,jams=jams,snaps=snaps,
                   pssMiB=dict(min=min(pss),max=max(pss),start=pss[0],end=pss[-1]))
     print(result,flush=True)

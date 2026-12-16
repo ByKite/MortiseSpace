@@ -23,6 +23,51 @@ internal fun trialHandle(id: String, assembly: MortiseAssembly): Aabb3f {
     }
 }
 
+// Keep the first few quantized deltas when the hand and eye disagree. Never buffer an established grip.
+internal class PinchStart {
+    var motion = Vec3f.ZERO
+        private set
+    private var began: Long? = null
+    private var count = 0
+
+    fun waiting(delta: Vec3f, now: Long): Boolean {
+        motion += delta
+        if (began == null) began = now
+        count++
+        val x = abs(motion.x)
+        val y = abs(motion.y)
+        return count < 4 && now - checkNotNull(began) < 90 && minOf(x,y) <= .16f*maxOf(x,y)
+    }
+}
+
+// Only for the opening movement of a gaze pinch. A hand alone is not an eye ray.
+internal fun chooseRail(hit: String?, handX: Float, dx: Float, dy: Float,
+                        yaw: Float, pitch: Float, pose: CornerTrial): String? {
+    if (handX !in 0f..1f || abs(handX-.5f) < .006f) return hit
+    val angle = Math.toRadians(yaw.toDouble())
+    val cx = cos(angle).toFloat()
+    val sx = sin(angle).toFloat()
+    val sp = sin(Math.toRadians(pitch.toDouble())).toFloat()
+    // Don't infer left/right for overlapping or end-on rails.
+    if (cx*sx > -.28f || abs(sp) < .24f) return hit
+    val xSide = (handX-.5f)*cx > 0f
+    val candidate = if (xSide) "rail_x" else "rail_z"
+    if (candidate == hit) return hit
+    val motion = Vec3f(dx,dy,0f).normalized()
+    val alongX = motion.dot(Vec3f(cx,sx*sp,0f).normalized())
+    val alongZ = motion.dot(Vec3f(sx,-cx*sp,0f).normalized())
+    val along = if (xSide) alongX else alongZ
+    val across = if (xSide) alongZ else alongX
+    if (abs(along) < .86f) return hit
+    if (abs(along) > abs(across) + .13f) return candidate
+    // A quantized horizontal first sample can still disambiguate returning an extended arm.
+    val here = if (xSide) pose.x else pose.z
+    val other = if (xSide) pose.z else pose.x
+    if (hit != null && other < .1f && across < 0f && along > 0f) return candidate
+    if (here > 1f && along < 0f && (hit == null || other < .5f)) return candidate
+    return hit
+}
+
 /** One instance per grab. No spring or accumulated overtravel after collision. */
 internal class TrialDrag(val axis: PullAxis, private val planar: Boolean) {
     private var pendingMm = 0f
@@ -44,7 +89,7 @@ internal class TrialDrag(val axis: PullAxis, private val planar: Boolean) {
         if (!mm.isFinite()) return 0f
         pendingMm += mm
         // Accumulate slow deliberate travel, cancel sub-millimetre hand tremor.
-        val threshold = (if (planar) .00031f else .00053f) / scale
+        val threshold = (if (contact) .00068f else if (planar) .00031f else .00053f) / scale
         if (abs(pendingMm) < threshold) return 0f
         val result = pendingMm
         pendingMm = 0f
@@ -52,6 +97,7 @@ internal class TrialDrag(val axis: PullAxis, private val planar: Boolean) {
     }
 
     fun pulse(atContact: Boolean, nowMs: Long): Boolean {
+        if (atContact && !contact) pendingMm = 0f
         val fire = atContact && !contact && nowMs-lastPulse >= 130
         contact = atContact
         if (fire) lastPulse = nowMs

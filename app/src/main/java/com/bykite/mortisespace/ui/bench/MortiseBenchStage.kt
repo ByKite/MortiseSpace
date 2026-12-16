@@ -62,6 +62,8 @@ import com.bykite.mortisespace.mortisecore.stageDragMetres
 import com.bykite.mortisespace.BENCH_W
 import com.bykite.mortisespace.BENCH_H
 import com.bykite.mortisespace.BENCH_D
+import com.bykite.mortisespace.mortisecore.chooseRail
+import com.bykite.mortisespace.mortisecore.PinchStart
 import com.bykite.mortisespace.mortisecore.trialFrame
 import com.bykite.mortisespace.mortisecore.trialHandle
 import com.bykite.mortisespace.render.stopMesh
@@ -158,6 +160,7 @@ private class PooledRulerRig(
 )
 
 private class BenchSceneRig(
+    val lights: BenchLights,
     val halfSize: Vec3f,
     var trialScale: Float = 0f,
     val stageRoot: Entity,
@@ -203,6 +206,8 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
     val sysAudio = runCatching { LocalAudioEffectPlayer.current }.getOrNull()
 
     var sceneRig by remember { mutableStateOf<BenchSceneRig?>(null) }
+    var lightMode by remember { mutableStateOf(BenchLightMode.AUTO) }
+    FollowRoomLight(sceneRig?.lights, lightMode)
     var animExplode by remember { mutableFloatStateOf(uiState.explodeProgress) }
     var animTickMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var showMoreTools by remember { mutableStateOf(false) }
@@ -354,6 +359,9 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                     var lastRatchetMm = 0f
 
                     var firstDelta = false
+                    var downRail: String? = null
+                    var pinchHand = Float.NaN
+                    var opening = PinchStart()
                     fun grab(id: String, kind: InteractionKind, trial: Boolean) {
                         pullingPart = true
                         dragPartId = id
@@ -379,10 +387,13 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                             pullingPart = false
                             dragPartId = null
                             grip = null
+                            pinchHand = (startVal.inputDevicePose?.rawPosition?.x ?: Float.NaN) / size.width
+                            opening = PinchStart()
                             firstDelta = st.trial != null && st.interactionMode == StageInteractionMode.DIRECT_PULL
                             if (st.interactionMode == StageInteractionMode.DIRECT_PULL) {
-                                resolveHitPartId(startVal.targetEntity, st)?.let {
-                                    grab(it, startVal.interactionKind, st.trial != null)
+                                downRail = resolveHitPartId(startVal.targetEntity, st)
+                                if (!firstDelta || startVal.interactionKind != InteractionKind.GazePinch) {
+                                    downRail?.let { grab(it, startVal.interactionKind, st.trial != null) }
                                 }
                             }
                         },
@@ -391,15 +402,29 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                             val st = MortiseStudioStore.state.value
                             val cam = MortiseStudioStore.cameraState.value
                             val pixels = drag.dragAmount
-                            val motion = stageDragMetres(pixels.x, pixels.y, pixels.z, metresPerPixel)
+                            var motion = stageDragMetres(pixels.x, pixels.y, pixels.z, metresPerPixel)
                             if (!motion.isFinite()) return@detectSpatialDragGesture
-                            // A pointer can acquire its target one event after pinch-down. Never steal an orbit mid-gesture.
+                            // Decide once, before any feedback or displacement. Keep this grip through reversal.
                             if (firstDelta) {
-                                firstDelta = false
                                 if (!pullingPart && st.trial != null) {
-                                    resolveHitPartId(drag.targetEntity, st)?.let { grab(it, drag.interactionKind, true) }
+                                    val hit = resolveHitPartId(drag.targetEntity, st) ?: downRail
+                                    val id = if (drag.interactionKind == InteractionKind.GazePinch) {
+                                        val hand = pinchHand
+                                        val wait = opening.waiting(motion, SystemClock.uptimeMillis())
+                                        motion = opening.motion
+                                        val candidate = chooseRail(hit, hand, motion.x, motion.y,
+                                            cam.yawDeg, cam.pitchDeg, st.trial.pose)
+                                        if (wait && candidate == hit && (hit == null ||
+                                                (hit == "rail_x") != (hand > .5f))) return@detectSpatialDragGesture
+                                        candidate
+                                    } else hit
+                                    id?.let { grab(it, drag.interactionKind, true) }
                                 }
+                                firstDelta = false
                             }
+                            // An unclaimed pinch must not spin the trial while the gaze ray catches up.
+                            if (!pullingPart && st.trial != null && st.interactionMode == StageInteractionMode.DIRECT_PULL &&
+                                drag.interactionKind == InteractionKind.GazePinch) return@detectSpatialDragGesture
                             if (!pullingPart || st.interactionMode == StageInteractionMode.ORBIT) {
                                 MortiseStudioStore.toggleAutoRotate(false)
                                 MortiseStudioStore.nudgeStageAngles(
@@ -578,13 +603,13 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
             initial = { content, attachments -> sceneScope.launch {
                 // Let the host process focus events between SDK uploads on the UI thread.
                 delay(1)
-                ProceduralMaterialLibrary.ensureInitialized(context.assets)
+                ProceduralMaterialLibrary.ensureInitialized(context)
                 delay(1)
 
                 // Let the spatial environment provide most of the fill. Keep a grazing light on the bevels.
                 val envEntity = Entity().apply {
                     setName("env_light")
-                    components.set(EnvironmentLightingSettingsComponent(1.78f))
+                    components.set(EnvironmentLightingSettingsComponent(1.22f))
                 }
                 content.addEntity(envEntity)
 
@@ -597,7 +622,7 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                             Vector3.ONE,
                         )
                     )
-                    components.set(DirectionalLightComponent(Color4(1.0f, 0.95f, 0.92f, 1.0f), 2.72f, true))
+                    components.set(DirectionalLightComponent(Color4(1.0f, 0.95f, 0.90f, 1.0f), 2.74f, true))
                 }
                 content.addEntity(keyLight)
 
@@ -610,7 +635,7 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                             Vector3.ONE,
                         )
                     )
-                    components.set(DirectionalLightComponent(Color4(0.84f, 0.91f, 1.0f, 1.0f), .78f, false))
+                    components.set(DirectionalLightComponent(Color4(0.84f, 0.91f, 1.0f, 1.0f), .75f, false))
                 }
                 content.addEntity(fillLight)
 
@@ -969,6 +994,7 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                 }
                 delay(1)
                 val rig = BenchSceneRig(
+                    lights = BenchLights(envEntity, keyLight, fillLight, rimLight),
                     halfSize = Vec3f(BENCH_W.value,BENCH_H.value,BENCH_D.value) * (.49f*metresPerDp),
                     shadeEntity = shadeEntity, shadeMesh = shadeMesh,
                     stop = stop, stopInlay = stopInlay, gauge = gauge, source = source,
@@ -1104,7 +1130,7 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                 }
                 val trial = uiState.trial
                 if (trial != null) {
-                    TrialDock(uiState, trial)
+                    TrialDock(uiState, trial, lightMode) { lightMode = lightMode.next() }
                     return@Column
                 }
 
@@ -1143,6 +1169,9 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
                             jade = !uiState.soundMuted,
                             onClick = { MortiseStudioStore.toggleSoundMuted() },
                         )
+                        DockChipButton(lightMode.label, "dock_light", lightMode != BenchLightMode.AUTO) {
+                            lightMode = lightMode.next()
+                        }
                         DockChipButton(
                             label = "双窗",
                             semanticId = "dock_open_panels",
@@ -1270,7 +1299,7 @@ fun WindowContainerScope.MortiseBenchStage(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TrialDock(state: MortiseStudioUiState, t: BenchTrial) {
+private fun TrialDock(state: MortiseStudioUiState, t: BenchTrial, light: BenchLightMode, changeLight: () -> Unit) {
     val store = MortiseStudioStore
     val p = t.pose
     Row(Modifier.clip(RoundedCornerShape(28.dp)).background(MortisePalette.DockSurface)
@@ -1278,7 +1307,10 @@ private fun TrialDock(state: MortiseStudioUiState, t: BenchTrial) {
         DockChipButton("试拉横枨", "trial_pull_x", t.solved, jade = t.cleared) { store.moveTrial("rail_x", maxOf(p.x, 32f)) }
         DockChipButton("纵枨 −", "trial_less", false) { store.moveTrial("rail_z", p.z - 1f) }
         DockChipButton("纵枨 +", "trial_more", false) { store.moveTrial("rail_z", p.z + 1f) }
+        val orbit = state.interactionMode == StageInteractionMode.ORBIT
+        DockChipButton(if (orbit) "返回试拉" else "转动", "trial_orbit", orbit) { store.toggleInteractionMode() }
         DockChipButton("透视", "trial_inspect", state.xrayMode) { store.toggleXray() }
+        DockChipButton(light.label, "trial_light", light != BenchLightMode.AUTO, onClick = changeLight)
         DockChipButton("复位", "trial_reset", false) { store.startTrial(state.params.beamWidthMm, p.limit) }
         DockChipButton("七款木构", "trial_exit", false) { store.leaveTrial() }
     }

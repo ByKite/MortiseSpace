@@ -9,7 +9,7 @@ import com.pico.spatial.ui.foundation.dsl.launch
 class MortiseSpaceApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        Log.e("MortiseSpace", "MortiseSpaceApplication onCreate: booting PICO Spatial app v3.0.0-local (7 joints + mortisecore)")
+        Log.e("MortiseSpace", "MortiseSpaceApplication onCreate: booting PICO Spatial app v3.0.0 (7 joints + mortisecore)")
         MortiseStudioStore.restorePersistence(this)
         MortiseStudioStore.startTrial()
         if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {

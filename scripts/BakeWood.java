@@ -83,7 +83,7 @@ class BakeWood {
                 double ny = end ? ay*.35+slope*dB-dv*pore*280 :
                     (ay+slope)*(band<4 ? dA : dB) - (band<4 ? du : dv)*pore*320;
                 normal.setRGB(x/2,y/2,rgb(128+nx,128+ny,255));
-                double k = min(228,max(112,75+.43*roughness+29*late+42*pore+(end?25:0)));
+                double k = min(239,max(159,128+.31*roughness+24*late+34*pore+(end?19:0)));
                 rough.setRGB(x/2,y/2,rgb(k,k,k));
             }
         }
