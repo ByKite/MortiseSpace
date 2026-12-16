@@ -41,6 +41,7 @@ object MortiseWoodAudioEngine {
     private val lastPlayedMs = EnumMap<MortiseSoundCue, Long>(MortiseSoundCue::class.java)
     private val variantCounter = AtomicInteger(0)
 
+    private var lastImpactMs = -500L
     private var track: AudioTrack? = null
     private var spatialExt: SpatialAudioTrackExtension? = null
     private var attachedEntityRef: WeakReference<Entity>? = null
@@ -81,6 +82,8 @@ object MortiseWoodAudioEngine {
     @Synchronized
     fun play(cue: MortiseSoundCue, slideMm: Float = 1f) {
         val now = runCatching { SystemClock.uptimeMillis() }.getOrElse { System.currentTimeMillis() }
+        // Do not let an immediately following scrape interrupt the contact transient.
+        if (cue == MortiseSoundCue.SLIDE_GRAIN && now - lastImpactMs < 95L) return
         val minInterval = when (cue) {
             MortiseSoundCue.SLIDE_GRAIN -> (112f - 44f * slideMm).coerceIn(52f, 112f).toLong()
             MortiseSoundCue.PICK_WOOD -> 50L
@@ -93,6 +96,7 @@ object MortiseWoodAudioEngine {
         lastPlayedMs[cue] = now
 
         if (cue != MortiseSoundCue.SLIDE_GRAIN) {
+            lastImpactMs = now
             runCatching { Log.e(TAG_AUDIO, "WOOD_AUDIO cue=${cue.name} muted=$muted spatial=$spatialAttached") }
         }
         if (muted || unavailable) return

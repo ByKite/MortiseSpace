@@ -34,8 +34,13 @@ data class CornerTrial(val x: Float = 0f, val z: Float = 0f, val limit: Float = 
 
     private fun sweep(assembly: MortiseAssembly, axis: PullAxis, distance: Float): SweepResult {
         val leg = requireNotNull(assembly.partById("leg_y"))
-        val railX = requireNotNull(assembly.partById("rail_x")).translated(Vec3f(x, 0f, 0f))
-        val railZ = requireNotNull(assembly.partById("rail_z")).translated(Vec3f(0f, 0f, z))
+        // checkAxialSweep only reads part IDs and colliders. Leave render vertices in the blank frame.
+        fun rail(id: String, delta: Vec3f): MortisePart {
+            val part = requireNotNull(assembly.partById(id))
+            return if (delta == Vec3f.ZERO) part else part.copy(colliders = part.colliders.map { it.translated(delta) })
+        }
+        val railX = rail("rail_x", Vec3f(x, 0f, 0f))
+        val railZ = rail("rail_z", Vec3f(0f, 0f, z))
         return if (axis.dx != 0) {
             InterferenceEngine.checkAxialSweep(railX, listOf(leg, railZ), axis, distance)
         } else {

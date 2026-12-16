@@ -2,9 +2,6 @@ package com.bykite.mortisespace.render
 
 import android.content.res.AssetManager
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Rect
 import android.graphics.Bitmap
 import android.util.Log
 import java.util.concurrent.Callable
@@ -38,7 +35,6 @@ import com.pico.spatial.core.math.Vector3
 import com.pico.spatial.core.math.Vector4
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
@@ -98,7 +94,7 @@ object ProceduralMaterialLibrary {
                         speciesMaps = spFutures.mapValues { it.value.get() },
                         plinthMaps = plinthFuture.get(),
                     )
-                    Log.e(TAG, "ProceduralMaterialLibrary bitmaps prewarmed off-thread in ${System.currentTimeMillis() - t0}ms (size=${TEX_SIZE}px)")
+                    Log.e(TAG, "ProceduralMaterialLibrary bitmaps prewarmed off-thread in ${System.currentTimeMillis() - t0}ms (brass=${TEX_SIZE}px)")
                     result
                 } finally {
                     pool.shutdown()
@@ -119,6 +115,8 @@ object ProceduralMaterialLibrary {
     private val sectionCapMaterials = HashMap<WoodSpecies, PhysicallyBasedMaterial>()
     private val creaseLineMaterials = HashMap<WoodSpecies, UnlitMaterial>()
 
+    lateinit var shadeMaterial: UnlitMaterial
+        private set
     lateinit var creaseLineDefaultMaterial: UnlitMaterial
         private set
     lateinit var creaseLineSelectedMaterial: UnlitMaterial
@@ -335,6 +333,19 @@ object ProceduralMaterialLibrary {
             toGlobal()
         }
 
+        val ramp = Bitmap.createBitmap(128,1,Bitmap.Config.ARGB_8888)
+        for (i in 0..127) ramp.setPixel(i,0,(i shl 24) or 0x0c0704)
+        val shadeTex = createGlobalTexture("joint_penumbra", ramp, srgb = true, mipmaps = false)
+        textures["shade"] = shadeTex
+        shadeMaterial = UnlitMaterial.create(BlendingMode.TRANSPARENT).apply {
+            setBaseColor(Color4(1f,1f,1f,1f))
+            setBaseColorTextureParameter(MaterialTextureParameter(shadeTex, clampLinearSampler, 0))
+            setOpacity(1f)
+            setDepthWrite(false)
+            setDepthTest(true)
+            setCullingMode(MaterialCullingMode.BACK)
+            toGlobal()
+        }
         interferenceBoxMaterial = UnlitMaterial.create(BlendingMode.TRANSPARENT).apply {
             setBaseColor(Color4(0.98f, 0.24f, 0.16f, 0.32f))
             setOpacity(0.32f)
@@ -431,7 +442,7 @@ object ProceduralMaterialLibrary {
         val nowMs = System.currentTimeMillis()
         Log.e(
             TAG,
-            "ProceduralMaterialLibrary v3.0 initialized in ${nowMs - startMs}ms (wait=${gpuStartMs - startMs}ms, gpu=${nowMs - gpuStartMs}ms, wood atlas 1024px)",
+            "ProceduralMaterialLibrary v3.0 initialized in ${nowMs - startMs}ms (wait=${gpuStartMs - startMs}ms, gpu=${nowMs - gpuStartMs}ms, wood atlas 1536px)",
         )
     }
 
@@ -489,22 +500,10 @@ object ProceduralMaterialLibrary {
 
     private fun generateSpeciesMaps(assets: AssetManager, species: WoodSpecies): PbrMapTriple {
         if (species != WoodSpecies.BRUSHED_BRASS) {
-            val end = generateEndGrainMaps(species)
-            // PICO samples the bitmap from the bottom. Put the end face at high V.
-            fun atlas(map: String, cap: Bitmap): Bitmap {
-                val photo = assets.open("wood/${species.id}_$map.jpg").use { checkNotNull(BitmapFactory.decodeStream(it)) }
-                val n = if (map == "Diffuse") 1024 else 512
-                val atlas = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
-                val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-                Canvas(atlas).apply {
-                    drawBitmap(photo, null, Rect(0, n/4, n, n), paint)
-                    drawBitmap(cap, null, Rect(0, 0, n, n/4), paint)
-                }
-                photo.recycle()
-                cap.recycle()
-                return atlas
+            fun layer(name: String) = assets.open("wood/${species.id}_$name.png").use {
+                checkNotNull(BitmapFactory.decodeStream(it))
             }
-            return PbrMapTriple(atlas("Diffuse", end.albedo), atlas("nor_gl", end.normal), atlas("Rough", end.roughness))
+            return PbrMapTriple(layer("Diffuse"), layer("nor_gl"), layer("Rough"))
         }
         val albedoPx = IntArray(TEX_SIZE * TEX_SIZE)
         val roughPx = IntArray(TEX_SIZE * TEX_SIZE)
@@ -519,76 +518,6 @@ object ProceduralMaterialLibrary {
             setPixels(roughPx, 0, TEX_SIZE, 0, 0, TEX_SIZE, TEX_SIZE)
         }
         val normalBmp = heightFieldToNormalBitmap(height, TEX_SIZE, normalStrength)
-        return PbrMapTriple(albedoBmp, normalBmp, roughBmp)
-    }
-
-    private fun generateEndGrainMaps(species: WoodSpecies): PbrMapTriple {
-        val size = 256
-        val albedoPx = IntArray(size * size)
-        val roughPx = IntArray(size * size)
-        val height = FloatArray(size * size)
-
-        val (cLight, cDark, cRay) = when (species) {
-            WoodSpecies.BLACK_WALNUT -> Triple(
-                floatArrayOf(126f, 116f, 102f),
-                floatArrayOf(61f, 52f, 45f),
-                floatArrayOf(146f, 133f, 116f),
-            )
-            WoodSpecies.ROSEWOOD -> Triple(
-                floatArrayOf(189f, 128f, 91f),
-                floatArrayOf(105f, 54f, 32f),
-                floatArrayOf(214f, 132f, 78f),
-            )
-            else -> Triple(
-                floatArrayOf(234f, 216f, 184f),
-                floatArrayOf(180f, 149f, 115f),
-                floatArrayOf(242f, 218f, 178f),
-            )
-        }
-        val twoPi = (2.0 * PI).toFloat()
-        val seed = 610 + species.ordinal * 37
-        for (py in 0 until size) {
-            val v = py.toFloat() / size
-            val dy = v - 0.17f
-            for (px in 0 until size) {
-                val u = px.toFloat() / size
-                val dx = u - 0.13f
-                val idx = py * size + px
-                val radius = sqrt(dx * dx + dy * dy)
-                val angle = atan2(dy.toDouble(), dx.toDouble()).toFloat()
-
-                val nWarp = periodicNoise(u, v, 4, 4, seed)
-                val nFine = periodicNoise(u, v, 131, 131, seed + 19)
-                val ringVal = 0.5f + 0.5f * sin((radius * 18f + (nWarp - 0.5f) * 0.65f) * twoPi)
-                val ringSharp = 0.74f - 0.31f * ringVal * ringVal * ringVal - (nFine - .72f).coerceAtLeast(0f) * 1.7f
-                val rayMask = (0.5f + 0.5f * sin(angle * 105f + nWarp * 1.4f)).let { it * it * it } * 0.11f
-
-                var r = lerp(cDark[0], cLight[0], ringSharp)
-                var g = lerp(cDark[1], cLight[1], ringSharp)
-                var b = lerp(cDark[2], cLight[2], ringSharp)
-                r = lerp(r, cRay[0], rayMask) + (nFine - 0.5f) * 16f
-                g = lerp(g, cRay[1], rayMask) + (nFine - 0.5f) * 14f
-                b = lerp(b, cRay[2], rayMask) + (nFine - 0.5f) * 11f
-
-                albedoPx[idx] = packRgb(
-                    r.toInt().coerceIn(0, 255),
-                    g.toInt().coerceIn(0, 255),
-                    b.toInt().coerceIn(0, 255),
-                )
-                val rv = ((0.52f + (1f - ringSharp) * 0.22f + (nFine - 0.5f) * 0.12f) * 255f)
-                    .toInt().coerceIn(40, 240)
-                roughPx[idx] = packRgb(rv, rv, rv)
-                height[idx] = 0.5f + (ringSharp - 0.5f) * 0.40f + rayMask * 0.25f + (nFine - 0.5f) * 0.15f
-            }
-        }
-
-        val albedoBmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).apply {
-            setPixels(albedoPx, 0, size, 0, 0, size, size)
-        }
-        val roughBmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).apply {
-            setPixels(roughPx, 0, size, 0, 0, size, size)
-        }
-        val normalBmp = heightFieldToNormalBitmap(height, size, 0.52f)
         return PbrMapTriple(albedoBmp, normalBmp, roughBmp)
     }
 

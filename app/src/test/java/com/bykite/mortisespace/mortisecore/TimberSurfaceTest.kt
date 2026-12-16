@@ -5,6 +5,40 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TimberSurfaceTest {
+    @Test fun adjacentFacesSampleTheSameFibreAtSharedEdges() {
+        // Sample the actual factory surface before the sub-mm cosmetic bevel.
+        for (part in MortiseJointFactory.generate(JointType.ZONGJIAO_CORNER).parts) {
+            val species = if (part.id == "rail_z") WoodSpecies.MAPLE else part.species
+            // JVM desktop decoder is available at test runtime only, outside the Android bootclasspath.
+            val png = java.io.File("src/main/assets/wood/${species.id}_Diffuse.png")
+            val atlas = Class.forName("javax.imageio.ImageIO").getMethod("read", java.io.File::class.java).invoke(null, png)
+            val pixel = atlas.javaClass.getMethod("getRGB", Integer.TYPE, Integer.TYPE)
+            val surface = timberSurface(part,part.mesh,false)
+            val groups = (0 until surface.vertexCount).groupBy {
+                Vec3f(surface.positions[it*3],surface.positions[it*3+1],surface.positions[it*3+2])
+            }
+            fun color(i: Int): Int {
+                val x = (surface.uvs[2*i]*1536).toInt()
+                val y = 1535-(surface.uvs[2*i+1]*1536).toInt()
+                return pixel.invoke(atlas,x,y) as Int
+            }
+            var error = 0L
+            var pairs = 0
+            for (ids in groups.values) {
+                val end = ids.firstOrNull { surface.uvs[2*it+1] > .75f } ?: continue
+                for (side in ids.filter { surface.uvs[2*it+1] < .75f }) {
+                    for (shift in listOf(0,8,16)) {
+                        error += kotlin.math.abs(((color(side) shr shift) and 255)-((color(end) shr shift) and 255))
+                    }
+                    pairs++
+                }
+            }
+            val mean = error.toDouble() / (3*pairs)
+            println("${part.id} shared end/side UV pairs=$pairs channelMAE=$mean")
+            assertTrue(pairs>=8 && mean<10)
+        }
+    }
+
     @Test fun allSevenJointsFollowGrainOnMovingSections() {
         for (type in JointType.entries) {
             val assembly = MortiseJointFactory.generate(type)
@@ -48,7 +82,7 @@ class TimberSurfaceTest {
             assertTrue(surface.triangleCount > part.mesh.triangleCount)
             assertTrue(surface.positions.all { it.isFinite() })
             val rows = surface.uvs.filterIndexed { i, _ -> i % 2 == 1 }
-            assertTrue(rows.all { it in 0.01f..0.74f || it in 0.76f..0.99f })
+            assertTrue(rows.all { it in .004f..0.746f || it in .754f..0.996f })
             assertTrue(rows.any { it > .76f } && rows.any { it < .74f })
             assertTrue(surface.indices.all { it in 0 until surface.vertexCount })
         }

@@ -1,9 +1,15 @@
 # V3 木材贴图
 
-三套 Poly Haven [CC0](https://polyhaven.com/license) 素材存放在 app/src/main/assets/wood。使用原始 1K JPG Diffuse、nor_gl 和 Rough，分别对应反照率、OpenGL 切线法线和粗糙度。由 Poly Haven 文件 API 获取并核对 MD5，运行时完全离线。
+三套 Poly Haven [CC0](https://polyhaven.com/license) 素材原图保留在 scripts/wood。使用原始 1K JPG Diffuse、nor_gl 和 Rough，分别对应反照率、OpenGL 切线法线和粗糙度。由 Poly Haven 文件 API 获取并核对 MD5，运行时完全离线。
 
 - black_walnut · [American Walnut Veneer](https://polyhaven.com/a/american_walnut_veneer)
 - rosewood · [Rosewood Veneer 02](https://polyhaven.com/a/rosewood_veneer_02)
 - maple · [White Maple Veneer](https://polyhaven.com/a/white_maple_veneer)
 
-显示时按木料局部坐标取样并调色。反照率图集为 1024²，法线和粗糙度图集为 512²。高 V 区为端面，按 PICO 位图坐标放在图集上方。端面以程序化偏心年轮近似，未复原真实木坯的体积纤维。外缘修饰仅用于展示，导出和碰撞仍用原始几何。
+## 木坯取样
+
+用 JDK 17 在仓库根目录执行 `java scripts/BakeWood.java`，可重建 `app/src/main/assets/wood` 的 9 张 PNG。烘焙器读取源材质，以参考角件的轴向、径向、偏心髓线和生长环位置决定取样位置。每个材种的侧面、端面和台阶共用一个木坯场，侧面按两列四行排布 8 个 768 × 288 切片，减轻斜视时各向同性缩小过滤造成的糊纹，端面有 5 个。每个切片有边缘留白以减小缩小时的串色。反照率为 1536²，法线和粗糙度为 768²。
+
+烘焙后重新读取 PNG，在两个端头与 8 个侧切方向取 4416 对交线样本，报告 RGB 逐通道平均绝对差。这项检查覆盖纹理源数据，不含灯光、GPU 过滤或头显显示。UV 保存在未移动的木件坐标内，取样规则见 `render/TimberSurface.kt`。
+
+参考 [Cornell 实木结构建模](https://www.cs.cornell.edu/projects/wood/) 和 [EPFL Mokume](https://rgl.epfl.ch/publications/Larsson2025Mokume) 的多面一致性思路。这里只用解析模型结合照片做近似。参考木坯为默认案角，换料宽时按比例缩放。其他榫型的任意剖切与斜面使用邻近纹理切片，切面跨越取样层时可能出现变化。没有测量真实木坯内部的纤维。0.62 mm 倒角和遮蔽带只修饰案角显示，导出与碰撞保留原始几何。

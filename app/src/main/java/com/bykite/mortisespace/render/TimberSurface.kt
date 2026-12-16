@@ -2,6 +2,7 @@ package com.bykite.mortisespace.render
 
 import com.bykite.mortisespace.mortisecore.*
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 // Display mesh only. Use the uncut blank's frame so moving a section never slides the grain.
 internal fun timberSurface(part: MortisePart, mesh: PartMesh, roundEdges: Boolean, outer: ((PartMesh) -> Unit)? = null): PartMesh {
@@ -12,26 +13,36 @@ internal fun timberSurface(part: MortisePart, mesh: PartMesh, roundEdges: Boolea
         GrainAxis.Y -> Vec3f(0f, 1f, 0f)
         GrainAxis.Z -> Vec3f(0f, 0f, 1f)
     }
-    val endSpan = maxOf(62f, 1.25f * when (part.grainAxis) {
-        GrainAxis.X -> maxOf(box.sizeY, box.sizeZ)
-        GrainAxis.Y -> maxOf(box.sizeX, box.sizeZ)
-        GrainAxis.Z -> maxOf(box.sizeX, box.sizeY)
-    })
-    val offset = (part.id.hashCode() and 255) / 256f
+    // scripts/BakeWood.java stores eight lengthwise planes and five cross cuts.
+    // Keep the frame fixed to the uncut blank. It must not depend on pose, face sign or slice bounds.
     val uvs = FloatArray(mesh.vertexCount * 2)
     fun vector(a: FloatArray, i: Int) = Vec3f(a[3*i], a[3*i+1], a[3*i+2])
+    fun coord(p: Float, size: Float) = (p / size.coerceAtLeast(.001f) + .5f).coerceIn(0f, 1f)
+    fun tile(x: Float, start: Int, size: Int) = (start + 6.5f + x * (size - 13)) / 1536f
     for (i in 0 until mesh.vertexCount) {
         val p = vector(mesh.positions, i) - c
         val n = vector(mesh.normals, i)
-        val end = abs(n.dot(grain)) > 0.707f
-        if (end) {
-            uvs[2*i] = .5f + (if (grain.x == 1f) p.y else p.x) / endSpan
-            uvs[2*i+1] = .875f + (if (grain.z == 1f) p.y else p.z) * .25f / endSpan
+        val x = coord(p.x, box.sizeX)
+        val y = coord(p.y, box.sizeY)
+        val z = coord(p.z, box.sizeZ)
+        val a = if (grain.x == 1f) y else x
+        val b = if (grain.z == 1f) y else z
+        val length = when (part.grainAxis) {
+            GrainAxis.X -> x
+            GrainAxis.Y -> 1f-y
+            GrainAxis.Z -> z
+        }
+        if (abs(n.dot(grain)) > .707f) {
+            val index = if (length > .68f) 4 else (length * 8.4643f).roundToInt().coerceIn(0,3)
+            uvs[2*i] = tile(a, index * 304, 304)
+            uvs[2*i+1] = tile(b, 1152, 384)
         } else {
-            val tangent = grain.cross(n).normalized()
-            val run = maxOf(135f, tangent.let { abs(it.x)*box.sizeX + abs(it.y)*box.sizeY + abs(it.z)*box.sizeZ } * 1.24f)
-            uvs[2*i] = p.dot(grain) / 182f + offset
-            uvs[2*i+1] = .375f + p.dot(tangent) * .75f / run + (offset - .5f) * .085f
+            val normalA = if (grain.x == 1f) n.y else n.x
+            val normalB = if (grain.z == 1f) n.y else n.z
+            val fixedA = abs(normalA) > abs(normalB)
+            val band = if (fixedA) 4 + (a*3).roundToInt() else (b*3).roundToInt()
+            uvs[2*i] = tile(length, 768*(band%2), 768)
+            uvs[2*i+1] = tile(if (fixedA) b else a, 288*(band/2), 288)
         }
     }
     if (!roundEdges) return PartMesh(mesh.positions, mesh.normals, uvs, mesh.indices, mesh.boundsMm, mesh.uv1)
